@@ -488,7 +488,6 @@ require_once __DIR__ . "/config.php";
     background: #ff7f50;
     color: white;
     border-color: #ff7f50;
-    transform: translateY(-2px);
 }
 
 .paginacao span.ativa {
