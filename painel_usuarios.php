@@ -5,6 +5,78 @@ require_once __DIR__ . "/config.php";
 
 
 // =====================================================
+// BUSCAR HISTÓRICO DE PEDIDOS DO USUÁRIO
+// =====================================================
+
+if (isset($_POST['buscar_historico'])) {
+
+    header('Content-Type: application/json; charset=utf-8');
+
+    $iduser = intval($_POST['iduser']);
+
+    $sql = "SELECT
+                P.IDPEDIDO,
+                P.STATUSPEDIDO,
+                P.JUSTIFICATIVA,
+                P.OBSERVACOES,
+                P.DATA_PEDIDO,
+                P.DATA_RETIRADA,
+                P.DATA_PREVIADEV,
+                P.DATA_DEVOLUCAO,
+                C.NOME AS COMPONENTE,
+                PC.QUANTIDADE
+            FROM PEDIDO P
+            LEFT JOIN PEDIDO_COMP PC
+                ON P.IDPEDIDO = PC.IDPEDIDO
+            LEFT JOIN COMPONENTE C
+                ON PC.IDCOMP = C.IDCOMP
+            WHERE P.IDUSER = ?
+            ORDER BY P.DATA_PEDIDO DESC, P.IDPEDIDO DESC";
+
+    $stmt = $conexao->prepare($sql);
+    $stmt->bind_param("i", $iduser);
+    $stmt->execute();
+
+    $resultado_historico = $stmt->get_result();
+
+    $pedidos = [];
+
+    while ($linha = $resultado_historico->fetch_assoc()) {
+
+        $idpedido = $linha['IDPEDIDO'];
+
+        if (!isset($pedidos[$idpedido])) {
+
+            $pedidos[$idpedido] = [
+                'id' => $linha['IDPEDIDO'],
+                'status' => $linha['STATUSPEDIDO'],
+                'justificativa' => $linha['JUSTIFICATIVA'],
+                'observacoes' => $linha['OBSERVACOES'],
+                'data_pedido' => $linha['DATA_PEDIDO'],
+                'data_retirada' => $linha['DATA_RETIRADA'],
+                'data_previa' => $linha['DATA_PREVIADEV'],
+                'data_devolucao' => $linha['DATA_DEVOLUCAO'],
+                'componentes' => []
+            ];
+        }
+
+        if ($linha['COMPONENTE'] !== null) {
+
+            $pedidos[$idpedido]['componentes'][] = [
+                'nome' => $linha['COMPONENTE'],
+                'quantidade' => $linha['QUANTIDADE']
+            ];
+        }
+    }
+
+    echo json_encode(array_values($pedidos));
+
+    $stmt->close();
+    $conexao->close();
+    exit;
+}
+
+// =====================================================
 // ALTERAR TIPO DO USUÁRIO
 // =====================================================
 
@@ -321,6 +393,7 @@ $resultado = $conexao->query($sql);
     gap: 12px;
   }
 
+
   .btn-edit, .btn-del {
     flex: 1;
     padding: 10px;
@@ -373,6 +446,128 @@ $resultado = $conexao->query($sql);
     padding: 2px 5px;
 }
 
+
+/* TAG DE STATUS */
+
+.status-historico {
+    display: inline-block;
+    width: fit-content;
+    padding: 5px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.status-recusado {
+    background: #ffe3e0;
+    color: #c0392b;
+}
+
+.status-aprovado {
+    background: #d9f5e3;
+    color: #21834a;
+}
+
+.status-retirado {
+    background: #fff0ce;
+    color: #a66b00;
+}
+
+.status-devolvido {
+    background: #d9f2f5;
+    color: #006d77;
+}
+
+.status-analise {
+    background: #eee5ff;
+    color: #6941a5;
+}
+
+.status-outro {
+    background: #eeeeee;
+    color: #555;
+}/* COMPONENTES DO PEDIDO */
+
+.lista-componentes-historico {
+    margin-top: 10px;
+}
+
+.componente-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 5px;
+    border-bottom: 1px solid #dcecea;
+    font-size: 14px;
+    color: #444;
+}
+
+.componente-item:last-child {
+    border-bottom: none;
+}
+
+.componente-quantidade {
+    color: #006d77;
+    font-weight: 700;
+    min-width: 30px;
+}
+
+.componente-nome {
+    font-weight: 500;
+}
+.pedido-historico {
+    background: white;
+    border: none;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.04);
+    border-bottom: 1px solid #d6d6d6;
+}
+
+.pedido-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.pedido-topo h4 {
+    color: #006d77;
+    font-size: 17px;
+}
+
+
+.sem-pedidos {
+    text-align: center;
+    padding: 25px;
+    background: white;
+    color: #557477;
+    border-radius: 10px;
+}
+
+@media (max-width: 600px) {
+    .dados-pedido {
+        grid-template-columns: 1fr;
+    }
+
+    .historico-inline {
+        padding: 12px;
+    }
+}
+.historico-topo {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.historico-topo h3 {
+    color: #006d77;
+    font-size: 20px;
+}
 /* RODAPÉ */
     footer {
         bottom: 15px;
@@ -382,6 +577,16 @@ $resultado = $conexao->query($sql);
         margin-top: 25px;
         margin-bottom: 25px;
     }
+
+    /* BOTÃO HISTÓRICO */
+
+.btn-historico {
+    flex: 0 0 auto !important;
+    width: fit-content;
+    padding: 9px 20px;
+    align-self: flex-start;
+    white-space: nowrap;
+}
 </style>
 </head>
 
@@ -416,7 +621,7 @@ $resultado = $conexao->query($sql);
         <input
             type="text"
             id="pesquisa"
-            placeholder="🔎 Pesquisar usuários..."
+            placeholder=" Pesquisar usuários..."
             onkeyup="pesquisarUsuarios()"
         >
 
@@ -601,6 +806,21 @@ $resultado = $conexao->query($sql);
                     <div class="btn-group">
 
 
+
+<button
+    type="button"
+ class="btn-tipo btn-historico"
+    onclick="verHistorico(
+        <?php echo $usuario['IDUSER']; ?>,
+        this
+    )"
+>
+ Ver histórico
+</button>
+
+
+
+
                         <?php if ($usuario['ATIVO'] == 1): ?>
 
 
@@ -721,11 +941,22 @@ $resultado = $conexao->query($sql);
                             </form>
 
 
+
+
                         <?php endif; ?>
 
 
                     </div>
 
+
+<!-- ÁREA DO HISTÓRICO DO USUÁRIO -->
+
+<div
+    id="historico-<?php echo $usuario['IDUSER']; ?>"
+    class="historico-inline"
+    style="display: none;"
+>
+</div>
 
                 </div>
 
@@ -745,8 +976,6 @@ $resultado = $conexao->query($sql);
 
         <?php endif; ?>
 
-
-    </div>
 
 
     <footer>
@@ -813,6 +1042,263 @@ function pesquisarUsuarios() {
     });
 
 }
+
+
+
+// =====================================================
+// VISUALIZAR HISTÓRICO DO USUÁRIO
+// =====================================================
+
+async function verHistorico(iduser, botao) {
+
+    const historico = document.getElementById("historico-" + iduser);
+
+    // Se já estiver aberto, fecha
+    if (historico.style.display === "block") {
+
+        historico.style.display = "none";
+        botao.textContent = "Ver histórico";
+
+        return;
+    }
+
+    // Fecha outros históricos abertos
+    document.querySelectorAll(".historico-inline").forEach(function(area) {
+        area.style.display = "none";
+    });
+
+    document.querySelectorAll(".btn-tipo").forEach(function(btn) {
+        if (btn.textContent.includes("Fechar histórico")) {
+            btn.textContent = "Ver histórico";
+        }
+    });
+
+    historico.style.display = "block";
+    botao.textContent = "✕ Fechar histórico";
+
+    // Se já carregou anteriormente, não precisa consultar novamente
+    if (historico.dataset.carregado === "sim") {
+        return;
+    }
+
+    historico.textContent = "Carregando histórico...";
+
+    try {
+
+        const dados = new URLSearchParams();
+
+        dados.append("buscar_historico", "1");
+        dados.append("iduser", iduser);
+
+        const resposta = await fetch("painel_usuarios.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: dados
+        });
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao buscar histórico.");
+        }
+
+        const pedidos = await resposta.json();
+
+        historico.replaceChildren();
+
+        // Cabeçalho
+        const topo = document.createElement("div");
+        topo.className = "historico-topo";
+
+        const titulo = document.createElement("div");
+
+        const h3 = document.createElement("h3");
+        h3.textContent = "Histórico de pedidos";
+
+        const quantidade = document.createElement("p");
+        quantidade.textContent =
+            pedidos.length + (pedidos.length === 1
+                ? " pedido encontrado"
+                : " pedidos encontrados");
+
+        titulo.append(h3, quantidade);
+
+topo.appendChild(titulo);
+        historico.appendChild(topo);
+
+        // Caso não existam pedidos
+        if (pedidos.length === 0) {
+
+            const mensagem = document.createElement("div");
+            mensagem.className = "sem-pedidos";
+            mensagem.textContent =
+                "Este usuário ainda não possui pedidos registrados.";
+
+            historico.appendChild(mensagem);
+
+            historico.dataset.carregado = "sim";
+            return;
+        }
+
+        // Exibir cada pedido
+        pedidos.forEach(function(pedido) {
+
+            const card = document.createElement("div");
+            card.className = "pedido-historico";
+
+            // Cabeçalho do pedido
+            const cabecalho = document.createElement("div");
+            cabecalho.className = "pedido-topo";
+
+            const nomePedido = document.createElement("h4");
+            nomePedido.textContent = "Pedido #" + pedido.id;
+
+            const status = document.createElement("span");
+            status.className = "status-historico";
+
+            status.textContent = pedido.status || "Sem status";
+
+            const situacao = (pedido.status || "").toLowerCase();
+
+            if (situacao.includes("recus")) {
+                status.classList.add("status-recusado");
+            } else if (situacao.includes("devolv")) {
+                status.classList.add("status-devolvido");
+            } else if (situacao.includes("retir")) {
+                status.classList.add("status-retirado");
+            } else if (situacao.includes("aprov")) {
+                status.classList.add("status-aprovado");
+            } else if (situacao.includes("análise") ||
+                       situacao.includes("analise")) {
+                status.classList.add("status-analise");
+            } else {
+                status.classList.add("status-outro");
+            }
+
+            cabecalho.append(nomePedido, status);
+            card.appendChild(cabecalho);
+
+            // Informações e datas
+            const dadosPedido = document.createElement("div");
+            dadosPedido.className = "dados-pedido";
+
+            function adicionarDado(rotulo, valor) {
+
+                const div = document.createElement("div");
+                div.className = "dado-pedido";
+
+                const strong = document.createElement("strong");
+                strong.textContent = rotulo;
+
+                const span = document.createElement("span");
+                span.textContent = formatarData(valor);
+
+                div.append(strong, span);
+                dadosPedido.appendChild(div);
+            }
+
+            adicionarDado("Solicitação: ", pedido.data_pedido);
+            adicionarDado("Retirada: ", pedido.data_retirada);
+            adicionarDado("Previsão de devolução: ", pedido.data_previa);
+            adicionarDado("Devolução: ", pedido.data_devolucao);
+
+            card.appendChild(dadosPedido);
+
+            // Componentes
+            const componentes = document.createElement("div");
+            componentes.className = "componentes-historico";
+
+            const tituloComponentes = document.createElement("strong");
+            tituloComponentes.textContent = "Componentes solicitados";
+const lista = document.createElement("div");
+lista.className = "lista-componentes-historico";
+
+pedido.componentes.forEach(function(componente) {
+
+    const item = document.createElement("div");
+    item.className = "componente-item";
+
+    const quantidade = document.createElement("span");
+    quantidade.className = "componente-quantidade";
+    quantidade.textContent = componente.quantidade + " ×";
+
+    const nome = document.createElement("span");
+    nome.className = "componente-nome";
+    nome.textContent = componente.nome;
+
+    item.append(quantidade, nome);
+
+    lista.appendChild(item);
+});
+            componentes.append(tituloComponentes, lista);
+            card.appendChild(componentes);
+
+            // Justificativa e observações
+            if (pedido.justificativa || pedido.observacoes) {
+
+                const extras = document.createElement("div");
+                extras.className = "info-extra";
+
+                if (pedido.justificativa) {
+                    const p = document.createElement("p");
+                    p.textContent = "Justificativa: " + pedido.justificativa;
+                    extras.appendChild(p);
+                }
+
+                if (pedido.observacoes) {
+                    const p = document.createElement("p");
+                    p.textContent = "Observações: " + pedido.observacoes;
+                    extras.appendChild(p);
+                }
+
+                card.appendChild(extras);
+            }
+
+            historico.appendChild(card);
+
+        });
+
+        historico.dataset.carregado = "sim";
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        historico.textContent =
+            "Não foi possível carregar o histórico. Tente novamente.";
+
+        // Permite tentar novamente
+        delete historico.dataset.carregado;
+    }
+}
+
+
+// =====================================================
+// FORMATAR DATAS
+// =====================================================
+
+function formatarData(data) {
+
+    if (!data) {
+        return "Não informado";
+    }
+
+    const partes = data.substring(0, 10).split("-");
+
+    if (partes.length !== 3) {
+        return data;
+    }
+
+    const dataFormatada =
+        partes[2] + "/" + partes[1] + "/" + partes[0];
+
+    if (data.length > 10) {
+        return dataFormatada + " às " + data.substring(11, 16);
+    }
+
+    return dataFormatada;
+}
+
 
 </script>
 
