@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . "/config.php";
-
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -458,6 +457,65 @@ require_once __DIR__ . "/config.php";
     object-fit: contain;
     border-radius: 12px;
 }
+
+    /* PAGINAÇÃO */
+.paginacao {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 35px 0;
+    flex-wrap: wrap;
+}
+
+.paginacao a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 14px;
+    background: white;
+    color: #ED5721;
+    border: 2px solid #ffb084;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.paginacao a:hover {
+    background: #ff7f50;
+    color: white;
+    border-color: #ff7f50;
+    transform: translateY(-2px);
+}
+
+.paginacao span.ativa {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 14px;
+    background: #ED5721;
+    color: white;
+    border: 2px solid #ED5721;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.paginacao .desativado {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.info-paginacao {
+    text-align: center;
+    color: #555;
+    font-size: 14px;
+    margin-top: 20px;
+}
 </style>
 </head>
 <body>
@@ -469,221 +527,230 @@ require_once __DIR__ . "/config.php";
         <nav class="menu-superior">
           <a href="login.php">Entrar</a>  
         </nav>
-      </header>
+    </header>
 
      <!-- CONTAINER PRINCIPAL -->
     <div class="main-container">
         
         <!-- SIDEBAR -->
-      <aside class="sidebar">
-    <h2>📦 Categorias</h2>
-    <ul class="category-list">
-        <li><a href="?categoria=">Todos</a></li>
-        <li><a href="?categoria=Arduino">Arduino</a></li>
-        <li><a href="?categoria=Atuadores">Atuadores</a></li>
-        <li><a href="?categoria=Componentes eletrônicos">Componentes eletrônicos</a></li>
-        <li><a href="?categoria=ESP32">ESP32</a></li>
-        <li><a href="?categoria=Sensores">Sensores</a></li>
-        <li><a href="?categoria=Shields">Shields</a></li>
-        <li><a href="?categoria=Outros">Outros</a></li>
-    </ul>
-</aside>
+        <aside class="sidebar">
+            <h2>📦 Categorias</h2>
+            <ul class="category-list">
+                <li><a href="?categoria=">Todos</a></li>
+                <li><a href="?categoria=Arduino">Arduino</a></li>
+                <li><a href="?categoria=Atuadores">Atuadores</a></li>
+                <li><a href="?categoria=Componentes eletrônicos">Componentes eletrônicos</a></li>
+                <li><a href="?categoria=ESP32">ESP32</a></li>
+                <li><a href="?categoria=Sensores">Sensores</a></li>
+                <li><a href="?categoria=Shields">Shields</a></li>
+                <li><a href="?categoria=Outros">Outros</a></li>
+            </ul>
+        </aside>
 
         <!-- CONTEÚDO -->
         <main class="content">
-             <!-- PESQUISA -->
-<div class="search-container">
-    <form method="GET" class="search-box">
+            <!-- PESQUISA -->
+            <div class="search-container">
+                <form method="GET" class="search-box">
+                    <input 
+                        type="text" 
+                        name="busca" 
+                        placeholder="Buscar componentes..." 
+                        value="<?php echo isset($_GET['busca']) ? htmlspecialchars($_GET['busca']) : ''; ?>">
 
-        <input 
-            type="text" 
-            name="busca" 
-            placeholder="Buscar componentes..." 
-            value="<?php echo isset($_GET['busca']) ? htmlspecialchars($_GET['busca']) : ''; ?>"
-        >
+                    <!-- MANTÉM A CATEGORIA SELECIONADA -->
+                    <input 
+                        type="hidden" 
+                        name="categoria" 
+                        value="<?php echo isset($_GET['categoria']) ? htmlspecialchars($_GET['categoria']) : ''; ?>">
 
-        <!-- MANTÉM A CATEGORIA SELECIONADA -->
-        <input 
-            type="hidden" 
-            name="categoria" 
-            value="<?php echo isset($_GET['categoria']) ? htmlspecialchars($_GET['categoria']) : ''; ?>"
-        >
-
-        <button type="submit">Pesquisar</button>
-    </form>
-</div>
-  <!-- GRID -->
-<div class="comp-grid">
-
-<?php
-// RECEBE OS DADOS DA PESQUISA
-$busca = isset($_GET['busca']) ? $_GET['busca'] : '';
-$categoria = isset($_GET['categoria']) ? $_GET['categoria'] : '';
-
-// CONSULTA AO BANCO DE DADOS
-$sql = "SELECT * FROM COMPONENTE WHERE 1=1";
-
-$parametros = [];
-$tipos = "";
-
-// FILTRO DE PESQUISA
-if (!empty($busca)) {
-    $sql .= " AND (NOME LIKE ? OR DESCRICAO LIKE ?)";
-
-    $parametros[] = "%$busca%";
-    $parametros[] = "%$busca%";
-    $tipos .= "ss";
-}
-
-// FILTRO DE CATEGORIA
-if (!empty($categoria)) {
-    $sql .= " AND CATEGORIA = ?";
-
-    $parametros[] = $categoria;
-    $tipos .= "s";
-}
-
-// PREPARA E EXECUTA A CONSULTA
-$stmt = $conexao->prepare($sql);
-
-if (!empty($parametros)) {
-    $stmt->bind_param($tipos, ...$parametros);
-}
-
-$stmt->execute();
-$result = $stmt->get_result();
-
-// EXIBE OS COMPONENTES
-if ($result->num_rows > 0) {
-    while($row = $result->fetch_assoc()) {
-?>
-  <div class="comp-card horizontal-card">
-  <div class="comp-image-horizontal">
-    <img 
-        src="componentes/<?php echo htmlspecialchars($row['IMAGEM']); ?>"
-        alt="<?php echo htmlspecialchars($row['NOME']); ?>"
-        class="imagem-produto"
-        onclick="abrirDetalhes(this)"
-
-        data-nome="<?php echo htmlspecialchars($row['NOME'], ENT_QUOTES); ?>"
-        data-categoria="<?php echo htmlspecialchars($row['CATEGORIA'], ENT_QUOTES); ?>"
-        data-descricao="<?php echo htmlspecialchars($row['DESCRICAO'], ENT_QUOTES); ?>"
-        data-estoque="<?php echo htmlspecialchars($row['QUANTIDADE'], ENT_QUOTES); ?>"
-    >
-</div>
-
-    <!-- CONTEÚDO -->
-    <div class="comp-content-horizontal">
-        <span class="comp-category">
-            <?php echo $row['CATEGORIA']; ?>
-        </span>
-
-        <div class="comp-title">
-            <?php echo $row['NOME']; ?>
-        </div>
-
-        <div>Estoque: <b><?php echo $row['QUANTIDADE']; ?></b></div>
-        
-        <div class="comp-meta">
-            <div class="comp-description">
-                <?php echo $row['DESCRICAO'];?>
+                    <button type="submit">Pesquisar</button>
+                </form>
             </div>
-        </div>
+
+            <!-- GRID -->
+            <div class="comp-grid">
+                <?php // RECEBE OS DADOS DA PESQUISA
+                $busca = $_GET['busca'] ?? '';
+                $categoria = $_GET['categoria'] ?? '';
+
+                // PAGINAÇÃO
+                $porPagina = 20;
+                $pagina = isset($_GET['pagina']) ? max(1, (int)$_GET['pagina']) : 1;
+
+                // CONSULTA BANCO DE DADOS
+                $sql = "SELECT * FROM COMPONENTE WHERE 1=1";
+
+                $parametros = [];
+                $tipos = "";
+
+                // FILTRO DE PESQUISA
+                if (!empty($busca)) {
+                    $sql .= " AND (NOME LIKE ? OR DESCRICAO LIKE ?)";
+
+                    $parametros[] = "%$busca%";
+                    $parametros[] = "%$busca%";
+                    $tipos .= "ss";
+                }
+
+                // FILTRO DE CATEGORIA
+                if (!empty($categoria)) {
+                    $sql .= " AND CATEGORIA = ?";
+                    $parametros[] = $categoria;
+                    $tipos .= "s";
+                }
+
+                // CONTA OS REGISTROS
+                $sqlTotal = "SELECT COUNT(*) AS total FROM COMPONENTE WHERE 1=1";
+                $sqlTotal .= substr($sql, strlen("SELECT * FROM COMPONENTE WHERE 1=1"));
+                $stmtTotal = $conexao->prepare($sqlTotal);
+
+                if (!empty($parametros)) {
+                    $stmtTotal->bind_param($tipos, ...$parametros);
+                }
+
+                $stmtTotal->execute();
+                $totalRegistros = (int)$stmtTotal->get_result()->fetch_assoc()['total'];
+                $totalPaginas = max(1, ceil($totalRegistros / $porPagina));
+
+                // CORRIGE A PÁGINA
+                $pagina = min($pagina, $totalPaginas);
+                $offset = ($pagina - 1) * $porPagina;
+
+                // CONSULTA COM LIMITE
+                $sql .= " ORDER BY IDCOMP DESC LIMIT ? OFFSET ?";
+
+                $parametrosDados = $parametros;
+                $tiposDados = $tipos . "ii";
+
+                $parametrosDados[] = $porPagina;
+                $parametrosDados[] = $offset;
+
+                $stmt = $conexao->prepare($sql);
+                $stmt->bind_param($tiposDados, ...$parametrosDados);
+                $stmt->execute();
+
+                $result = $stmt->get_result();
+
+                // EXIBE OS COMPONENTES
+                if ($result->num_rows > 0) {
+                    while($row = $result->fetch_assoc()) 
+                    { ?>
+
+                <div class="comp-card horizontal-card">
+                    <div class="comp-image-horizontal">
+                        <img src="componentes/<?php echo htmlspecialchars($row['IMAGEM']); ?>"
+                             alt="<?php echo htmlspecialchars($row['NOME']); ?>"
+                             class="imagem-produto"
+                             onclick="abrirDetalhes(this)"
+
+                             data-nome="<?php echo htmlspecialchars($row['NOME'], ENT_QUOTES); ?>"
+                             data-categoria="<?php echo htmlspecialchars($row['CATEGORIA'], ENT_QUOTES); ?>"
+                             data-descricao="<?php echo htmlspecialchars($row['DESCRICAO'], ENT_QUOTES); ?>"
+                             data-estoque="<?php echo htmlspecialchars($row['QUANTIDADE'], ENT_QUOTES); ?>">
+                    </div>
+
+                    <!-- CONTEÚDO -->
+                    <div class="comp-content-horizontal">
+                        <span class="comp-category"><?php echo $row['CATEGORIA']; ?></span>
+                        <div class="comp-title"><?php echo $row['NOME']; ?></div>
+                        <div>Estoque: <b><?php echo $row['QUANTIDADE']; ?></b></div>
+                        <div class="comp-meta"><div class="comp-description"><?php echo $row['DESCRICAO'];?></div></div>
+                    </div>
+                </div>
+
+                <?php
+                    }
+                } else {
+                    echo "<p>Nenhum componente encontrado.</p>";
+                }
+
+                $stmt->close();
+                ?>
+            </div>
+            
+            <!-- DETALHAMENTO DE ITEM -->
+            <div class="modal-detalhes" id="modalDetalhes">
+                <div class="modal-conteudo">
+                    <button class="fechar-modal" onclick="fecharDetalhes()">&times;</button>
+                    <img src="" id="modalImagem" class="modal-imagem">
+
+                    <div class="modal-informacoes">
+                        <h2 id="modalNome"></h2>
+                        <p>
+                            <strong>Estoque disponível:</strong>
+                            <span id="modalEstoque"></span>
+                        </p>
+                        <p>
+                            <strong>Categoria:</strong>
+                            <span id="modalCategoria"></span>
+                        </p>
+                        <p>
+                            <strong>Descrição:</strong>
+                            <span id="modalDescricao"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <?php if ($totalPaginas > 1): ?>
+                <div class="paginacao">
+                    <?php
+                    $filtros = ['busca' => $busca,'categoria' => $categoria];?>
+
+                    <!-- ANTERIOR -->
+                    <?php if ($pagina > 1): ?>
+                        <a href="?<?php echo http_build_query(array_merge($filtros, ['pagina' => $pagina - 1])); ?>">&laquo; Anterior</a>
+                    <?php endif; ?>
+
+                    <!-- NÚMEROS -->
+                    <?php for ($i = 1; $i <= $totalPaginas; $i++): ?>
+                        <?php if ($i == $pagina): ?><span class="ativa"><?php echo $i; ?></span><?php else: ?>
+                            <a href="?<?php echo http_build_query(array_merge($filtros, ['pagina' => $i])); ?>">
+                                <?php echo $i; ?>
+                            </a>
+                        <?php endif; ?>
+                    <?php endfor; ?>
+
+                    <!-- PRÓXIMA -->
+                    <?php if ($pagina < $totalPaginas): ?>
+                        <a href="?<?php echo http_build_query(array_merge($filtros, ['pagina' => $pagina + 1])); ?>">Próxima &raquo;</a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </main>
     </div>
-</div>
 
-<?php
-    }
-} else {
-    echo "<p>Nenhum componente encontrado.</p>";
-}
+    <script>
+    function abrirDetalhes(imagem) {
+        let modal = document.getElementById("modalDetalhes");
 
-$stmt->close();
-?>
-</div>
-</div>
-
-</div>
-<div class="modal-detalhes" id="modalDetalhes">
-
-    <div class="modal-conteudo">
-
-        <button class="fechar-modal" onclick="fecharDetalhes()">
-            &times;
-        </button>
-
-        <img src="" id="modalImagem" class="modal-imagem">
-
-        <div class="modal-informacoes">
-
-            <h2 id="modalNome"></h2>
- <p>
-                <strong>Estoque disponível:</strong>
-                <span id="modalEstoque"></span>
-            </p>
-            <p>
-                <strong>Categoria:</strong>
-                <span id="modalCategoria"></span>
-            </p>
-
-            <p>
-                <strong>Descrição:</strong>
-                <span id="modalDescricao"></span>
-            </p>
-
-           
-
-        </div>
-
-    </div>
-
-</div>
-
-<script>
-
-function abrirDetalhes(imagem) {
-
-    let modal = document.getElementById("modalDetalhes");
-
-    document.getElementById("modalImagem").src = imagem.src;
-
-    document.getElementById("modalNome").textContent =
-        imagem.dataset.nome;
-
-    document.getElementById("modalCategoria").textContent =
-        imagem.dataset.categoria;
-
-    document.getElementById("modalDescricao").textContent =
-        imagem.dataset.descricao;
-
-    document.getElementById("modalEstoque").textContent =
-        imagem.dataset.estoque;
-
-    modal.style.display = "flex";
-}
-
-function fecharDetalhes() {
-    document.getElementById("modalDetalhes").style.display = "none";
-}
-
-// Fecha ao clicar fora da janela
-document.getElementById("modalDetalhes").addEventListener("click", function(event) {
-
-    if (event.target === this) {
-        fecharDetalhes();
+        document.getElementById("modalImagem").src = imagem.src;
+        document.getElementById("modalNome").textContent = imagem.dataset.nome;
+        document.getElementById("modalCategoria").textContent = imagem.dataset.categoria;
+        document.getElementById("modalDescricao").textContent = imagem.dataset.descricao;
+        document.getElementById("modalEstoque").textContent = imagem.dataset.estoque;
+        
+        modal.style.display = "flex";
     }
 
-});
-
-// Fecha apertando ESC
-document.addEventListener("keydown", function(event) {
-
-    if (event.key === "Escape") {
-        fecharDetalhes();
+    function fecharDetalhes() {
+        document.getElementById("modalDetalhes").style.display = "none";
     }
 
-});
+    // fecha ao clicar fora da janela
+    document.getElementById("modalDetalhes").addEventListener("click", function(event) {
+        if (event.target === this) {
+            fecharDetalhes();
+        }
+    });
 
-</script>
+    // fecha apertando ESC
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            fecharDetalhes();
+        }
+    });
+    </script>
 </body>
 </html>
