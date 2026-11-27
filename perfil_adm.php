@@ -131,8 +131,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #ffb084;
-      color: #333;
+      background: #b7edea;
+        color: #333;
       min-height: 100vh;
       padding-top: 100px;
     }
@@ -148,7 +148,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         align-items: center;
         justify-content: space-between;
         padding: 0 32px;
-        background: #ED5721;
+        background: #006d77;
         z-index: 1000;
     }
 
@@ -171,7 +171,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .menu-superior a {
-        background: #ff7f50;
+        background:  #00c2c7;
         color: white;
         border: none;
         padding: 10px 22px;
@@ -181,12 +181,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .menu-superior a:hover {
-        background: #ED5721;
-    }
-
-    .menu-superior a.active {
-        background: white;
-        color: #ED5721;
+        background: #006d77;
     }
 
     /* CARD CENTRAL DO PERFIL */
@@ -199,7 +194,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     .card {
       background: white;
       border-radius: 16px;
-      box-shadow: 0 8px 24px #1A0700;
+      border: 2px solid #006d77;
+      box-shadow: 0 8px 24px rgba(0, 109, 119, 0.25);
       overflow: hidden;
     }
 
@@ -209,10 +205,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     .form-header h2 {
       font-size: 20px;
-      color: #ED5721;
+      color: #006d77;
       margin-bottom: 20px;
       padding-bottom: 8px;
-      border-bottom: 2px solid #ffb084;
+      border-bottom: 2px solid #00c2c7;
     }
 
     .grid-2 {
@@ -232,14 +228,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     input {
       width: 100%;
       padding: 10px 14px;
-      border: 1px solid white;
+      border: 2px solid #b7edea;
       border-radius: 8px;
       font-size: 14px;
+      background: #E5FFFA;
+      color: #333;
       outline: none;
     }
 
     input:focus {
-      border-color: #ED5721;
+      border-color: #00c2c7;
     }
 
     /* CPF não editável */
@@ -289,9 +287,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .btn-save {
-      background: #ED5721;
+      background: #00c2c7;
       color: white;
-      border: none;
+      border: 2px solid #00c2c7;
       padding: 11px 24px;
       border-radius: 20px;
       font-weight: 600;
@@ -299,12 +297,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .btn-save:hover {
-      background: #ff7f50;
+      background: #006d77;
+      border-color: #006d77;
     }
 
     .btn-cancel {
-      background: lightgray;
-      color: #333;
+      background: #E5FFFA;
+      color: #006d77;
+      border: 2px solid #b7edea;
       padding: 11px 24px;
       border-radius: 20px;
       font-weight: 600;
@@ -314,13 +314,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .btn-cancel:hover {
-      background: #999;
+      background: #00c2c7;
+      border-color: #00c2c7;
+      color: white;
     }
 
     /* RODAPÉ */
     footer {
       font-size: 12px;
-      color: #333;
+      color: #666;
       text-align: center;
       margin-top: 30px;
       margin-bottom: 20px;
@@ -337,13 +339,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   <!-- HEADER -->
     <header>
         <div class="logo">
-            <a href="index_padrao.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
+            <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
         </div>
         <nav class="menu-superior">
-            <a href="index_padrao.php">Início</a>
-            <a href="perfil.php" class="active">Perfil</a> 
-            <a href="pedidos.php">Meus Pedidos</a> 
-            <a href="carrinho.php">Carrinho</a> 
+            <a href="index_adm.php">Início</a>
+            <a href="perfil_adm.php" class="active">Perfil</a> 
+            <a href="pedidos_adm.php">Meus Pedidos</a> 
+            <a href="carrinho_adm.php">Carrinho</a> 
+            <a href="paineladm.php">Painel ADM</a> 
             <a href="logout.php">Logout</a>  
         </nav>
     </header>
@@ -351,7 +354,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   <div class="wrap">
     <section class="card">
       <main>
-        <form method="POST" action="perfil.php">
+        <form method="POST" action="perfil_adm.php">
 
           <div class="form-header">
             <h2>Informações do perfil</h2>
@@ -420,7 +423,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
           <div class="actions">
             <button class="btn btn-save" type="submit">Salvar alterações</button>
-            <a href="index_padrao.php" class="btn btn-cancel">Cancelar</a>
+            <a href="index_adm.php" class="btn btn-cancel">Cancelar</a>
           </div>
 
         </form>
