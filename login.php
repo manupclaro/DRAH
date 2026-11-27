@@ -17,8 +17,6 @@ if (isset($_SESSION['logado']) && $_SESSION['logado'] === true) {
 // ─── Configuração do banco ───────────────────────────────────────────────────
 require_once __DIR__ . "/config.php";
 
-$conn = $conexao;
-
 $erro = "";
 
 // ─── PROCESSAR LOGIN (só quando vier POST) ───────────────────────────────────
@@ -31,11 +29,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
         // Busca o usuário pelo CPF na tabela USUARIO
         $query = "SELECT IDUSER, NOME, SENHA, TIPOUSUA FROM USUARIO WHERE CPF = ? LIMIT 1";
-        $stmt  = $conn->prepare($query);
+        $stmt  = $conexao->prepare($query);
 
         // Verifica se o prepare() funcionou
         if (!$stmt) {
-            $erro = "Erro interno ao preparar consulta: " . $conn->error;
+            $erro = "Erro interno ao preparar consulta: " . $conexao->error;
         } else {
             $stmt->bind_param("s", $cpf);
             $stmt->execute();
@@ -91,7 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
-$conn->close();
+$conexao->close();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -100,6 +98,7 @@ $conn->close();
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login – DRAH</title>
 
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -161,6 +160,28 @@ $conn->close();
       background: #fff;
     }
 
+    .campo-senha {
+      position: relative;
+      width: 100%;
+    }
+    .campo-senha input {
+      width: 100%;
+      padding-right: 45px;
+    }
+
+    .ver-senha {
+      position: absolute;
+      right: 15px;
+      top: 35%;
+      cursor: pointer;
+      color: #1A0700;
+      width: 20px;
+      text-align: center;
+    }
+    .ver-senha:hover {
+      color: #751F00;
+    }
+
     button {
       display: block;
       width: 100%;
@@ -219,13 +240,31 @@ $conn->close();
         value="<?= htmlspecialchars($_POST['usuario'] ?? '') ?>"
         required
       />
-      <input
-        type="password"
-        name="senha"
-        placeholder="Digite sua senha"
-        required
-      />
+      <div class="campo-senha">
+        <input
+          type="password"
+          id="senha"
+          name="senha"
+          placeholder="Digite sua senha"
+          required
+        />
+        <i class="fa-solid fa-eye ver-senha" onclick="mostrarSenha('senha', this)"></i>
+      </div>
       <button type="submit">Entrar</button>
+
+      <script>
+        function mostrarSenha(id, icone) {
+          const campo = document.getElementById(id);
+
+          if (campo.type === "password") {
+            campo.type = "text";
+            icone.classList.replace("fa-eye", "fa-eye-slash");
+          } else {
+            campo.type = "password";
+            icone.classList.replace("fa-eye-slash", "fa-eye");
+          }
+        }
+      </script>
     </form>
 
     <div class="criarConta">
