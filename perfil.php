@@ -199,7 +199,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     .card {
       background: white;
       border-radius: 16px;
-      box-shadow: 0 8px 24px #1A0700;
+      border: 2px solid #ED5721;
       overflow: hidden;
     }
 
@@ -209,10 +209,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     .form-header h2 {
       font-size: 20px;
-      color: #ED5721;
+      color: #751F00;
       margin-bottom: 20px;
       padding-bottom: 8px;
-      border-bottom: 2px solid #ffb084;
+      border-bottom: 2px solid #ff7f50;
     }
 
     .grid-2 {
@@ -232,9 +232,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     input {
       width: 100%;
       padding: 10px 14px;
-      border: 1px solid white;
+      border: 2px solid #ffb084;
       border-radius: 8px;
       font-size: 14px;
+      background: #fff2e5;
+      color: #333;
       outline: none;
     }
 
@@ -289,9 +291,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .btn-save {
-      background: #ED5721;
+      background: #ff7f50;
       color: white;
-      border: none;
+      border: 2px solid #ff7f50;
       padding: 11px 24px;
       border-radius: 20px;
       font-weight: 600;
@@ -299,12 +301,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .btn-save:hover {
-      background: #ff7f50;
+      background: #ED5721;
+      border-color: #ED5721;
     }
 
     .btn-cancel {
-      background: lightgray;
-      color: #333;
+      background: #fff2e5;
+      color: #ED5721;
+      border: 2px solid #ffb084;
       padding: 11px 24px;
       border-radius: 20px;
       font-weight: 600;
@@ -314,7 +318,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     .btn-cancel:hover {
-      background: #999;
+      background: #ff7f50;
+      border-color: #ff7f50;
+      color: white;
     }
 
     /* RODAPÉ */

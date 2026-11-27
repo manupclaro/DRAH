@@ -195,7 +195,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       background: white;
       border-radius: 16px;
       border: 2px solid #006d77;
-      box-shadow: 0 8px 24px rgba(0, 109, 119, 0.25);
       overflow: hidden;
     }
 
