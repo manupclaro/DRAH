@@ -184,6 +184,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         background: #006d77;
     }
 
+    .menu-superior a.active {
+        background: white;
+        color: #006d77;
+    }
+
     /* CARD CENTRAL DO PERFIL */
     .wrap {
       max-width: 720px;
@@ -345,7 +350,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <a href="perfil_adm.php" class="active">Perfil</a> 
             <a href="pedidos_adm.php">Meus Pedidos</a> 
             <a href="carrinho_adm.php">Carrinho</a> 
-            <a href="paineladm.php">Painel ADM</a> 
+            <a href="paineladm.html">Painel ADM</a> 
             <a href="logout.php">Logout</a>  
         </nav>
     </header>
