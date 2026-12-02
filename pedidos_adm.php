@@ -95,7 +95,7 @@ $mensagemCancelamento = $_SESSION['msg_cancelamento'] ?? '';
 unset($_SESSION['msg_cancelamento']);
 
 // ─── PAGINAÇÃO ─────────────────────────────────────────────
-$porPagina = 2;
+$porPagina = 5;
 $pagina = isset($_GET['pagina']) ? max(1, (int)$_GET['pagina']) : 1;
 
 // Conta quantos pedidos o usuário possui
