@@ -26,6 +26,74 @@ try {
     die("Erro ao conectar ao banco de dados: " . $e->getMessage());
 }
 
+// ─── CANCELAR PEDIDO (pelo próprio usuário) ─────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'cancelar') {
+
+    $idPedidoCancelar = (int)($_POST['idpedido'] ?? 0);
+    $motivoUsuario    = trim($_POST['motivo'] ?? '');
+    $motivoFinal      = ($motivoUsuario === '')
+        ? 'Cancelado pelo usuário.'
+        : mb_substr('Cancelado pelo usuário: ' . $motivoUsuario, 0, 255);
+
+    try {
+        $pdo->beginTransaction();
+
+        // Trava o pedido e garante que ele é DESTE usuário
+        $stmtP = $pdo->prepare("SELECT STATUSPEDIDO FROM PEDIDO
+                                WHERE IDPEDIDO = :id AND IDUSER = :user FOR UPDATE");
+        $stmtP->execute(['id' => $idPedidoCancelar, 'user' => $id_usuario_logado]);
+        $statusAtualPedido = $stmtP->fetchColumn();
+        $statusNorm = mb_strtolower((string)$statusAtualPedido);
+
+        $podeCancelar = ['pendente', 'pedido em análise', 'pedido aprovado'];
+
+        if ($statusAtualPedido === false || !in_array($statusNorm, $podeCancelar, true)) {
+
+            $pdo->rollBack();
+            $_SESSION['msg_cancelamento'] = "Este pedido não pode mais ser cancelado.";
+
+        } else {
+
+            $stmtU = $pdo->prepare("UPDATE PEDIDO
+                                    SET STATUSPEDIDO = 'CANCELADO',
+                                        MOTIVO_CANCELAMENTO = :motivo,
+                                        DATA_CANCELAMENTO = NOW()
+                                    WHERE IDPEDIDO = :id AND IDUSER = :user");
+            $stmtU->execute(['motivo' => $motivoFinal, 'id' => $idPedidoCancelar, 'user' => $id_usuario_logado]);
+
+            // Só pedidos APROVADOS já baixaram o estoque -> devolve os itens
+            if ($statusNorm === 'pedido aprovado') {
+
+                $stmtE = $pdo->prepare("UPDATE COMPONENTE c
+                                        INNER JOIN PEDIDO_COMP pc ON pc.IDCOMP = c.IDCOMP
+                                        SET c.QUANTIDADE = c.QUANTIDADE + pc.QUANTIDADE
+                                        WHERE pc.IDPEDIDO = :id");
+                $stmtE->execute(['id' => $idPedidoCancelar]);
+
+                $stmtH = $pdo->prepare("INSERT INTO HISTORICO_COMPONENTE (IDCOMP, TIPO, QUANTIDADE, JUSTIFICATIVA)
+                                        SELECT pc.IDCOMP, 'ENTRADA', pc.QUANTIDADE,
+                                               CONCAT('Entrada referente ao cancelamento do pedido #', pc.IDPEDIDO)
+                                        FROM PEDIDO_COMP pc
+                                        WHERE pc.IDPEDIDO = :id");
+                $stmtH->execute(['id' => $idPedidoCancelar]);
+            }
+
+            $pdo->commit();
+            $_SESSION['msg_cancelamento'] = "Pedido cancelado com sucesso!";
+        }
+
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        $_SESSION['msg_cancelamento'] = "Não foi possível cancelar o pedido.";
+    }
+
+    header("Location: pedidos_adm.php");
+    exit();
+}
+
+$mensagemCancelamento = $_SESSION['msg_cancelamento'] ?? '';
+unset($_SESSION['msg_cancelamento']);
+
 // Consulta SQL que busca os pedidos do usuário e lista os componentes de cada um
 $sql = "SELECT 
             p.*,
@@ -48,7 +116,8 @@ $status_classes = [
     'Devolvido'  => 'status-dev',
     'Retirado'   => 'status-anda',
     'Em Análise' => 'status-ana',
-    'Recusado'   => 'status-recus'
+    'Recusado'   => 'status-recus',
+    'CANCELADO'  => 'status-canc'
 ];
 
 // Função auxiliar para formatar datas no padrão DD/MM/AAAA
@@ -232,6 +301,68 @@ function formatarDataBR($data) {
         margin-top: 25px;
         margin-bottom: 25px;
     }
+  
+    /* CANCELAR PEDIDO */
+    .status-canc { background: #7f8c8d; }
+
+    .btn-cancelar-pedido {
+        background: #fff;
+        color: #b3261e;
+        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: 20px;
+        border: 2px solid #b3261e;
+        cursor: pointer;
+    }
+    .btn-cancelar-pedido:hover { background: #b3261e; color: white; }
+
+    .msg-cancelamento {
+        background: #d4edda;
+        color: #155724;
+        padding: 12px;
+        border-radius: 10px;
+        font-weight: bold;
+        text-align: center;
+    }
+
+    .modal-cancelar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        background: rgba(0,0,0,0.6);
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-cancelar .modal-box {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 450px;
+    }
+    .modal-cancelar h3 { color: #b3261e; margin-bottom: 12px; }
+    .modal-cancelar textarea {
+        width: 100%;
+        min-height: 90px;
+        padding: 12px;
+        border: 2px solid #ccc;
+        border-radius: 10px;
+        resize: vertical;
+        font-family: inherit;
+        margin: 10px 0;
+    }
+    .modal-cancelar .botoes { display: flex; gap: 10px; }
+    .modal-cancelar .botoes button { flex: 1; }
+    .btn-voltar-modal {
+        background: #fff;
+        color: #333;
+        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: 20px;
+        border: 2px solid #999;
+        cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -254,6 +385,10 @@ function formatarDataBR($data) {
   <div class="wrap">
     <section class="card">
       <h1>Meus Pedidos</h1>
+
+      <?php if (!empty($mensagemCancelamento)): ?>
+          <div class="msg-cancelamento"><?= htmlspecialchars($mensagemCancelamento) ?></div>
+      <?php endif; ?>
 
       <?php if (empty($pedidos)): ?>
           <p style="text-align:center; color: #666; padding: 40px 0;">
@@ -314,6 +449,14 @@ function formatarDataBR($data) {
                     <div class="info"><?= htmlspecialchars($pedido['OBSERVACOES'] ?? 'Nenhuma observação registrada.') ?></div>
                   </div>
                 </div>
+                              <?php if (in_array(mb_strtolower((string)$pedido['STATUSPEDIDO']), ['pendente', 'pedido em análise', 'pedido aprovado'], true)): ?>
+                  <div style="margin-top:14px; text-align:right;">
+                    <button type="button" class="btn-cancelar-pedido"
+                            onclick="abrirCancelar(<?= (int)$pedido['IDPEDIDO'] ?>)">
+                      Cancelar pedido
+                    </button>
+                  </div>
+                <?php endif; ?>
               </div>
           <?php endforeach; ?>
       <?php endif; ?>
@@ -322,6 +465,43 @@ function formatarDataBR($data) {
 
     <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
   </div>
+
+<!-- POPUP CANCELAR PEDIDO -->
+<div class="modal-cancelar" id="modalCancelar">
+  <div class="modal-box">
+    <h3>Cancelar pedido <span id="numPedidoCancelar"></span></h3>
+    <p>Tem certeza? Se quiser, conte o motivo (opcional):</p>
+
+    <form method="POST">
+      <input type="hidden" name="acao" value="cancelar">
+      <input type="hidden" name="idpedido" id="idPedidoCancelar">
+
+      <textarea name="motivo" maxlength="200" placeholder="Ex.: não preciso mais dos componentes..."></textarea>
+
+      <div class="botoes">
+        <button type="submit" class="btn-cancelar-pedido">Confirmar cancelamento</button>
+        <button type="button" class="btn-voltar-modal" onclick="fecharCancelar()">Voltar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function abrirCancelar(id) {
+    document.getElementById("idPedidoCancelar").value = id;
+    document.getElementById("numPedidoCancelar").innerText = "#" + String(id).padStart(4, "0");
+    document.getElementById("modalCancelar").style.display = "flex";
+}
+function fecharCancelar() {
+    document.getElementById("modalCancelar").style.display = "none";
+}
+document.getElementById("modalCancelar").addEventListener("click", function (e) {
+    if (e.target === this) fecharCancelar();
+});
+document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") fecharCancelar();
+});
+</script>
 
 </body>
 </html>

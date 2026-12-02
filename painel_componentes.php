@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/config.php";
+if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 
 if ($conexao->connect_error) {
     die("Erro: " . $conexao->connect_error);
@@ -341,6 +342,21 @@ unset($_SESSION['mensagem']);
     border: 2px solid #999;
 }
 
+
+/* ESTOQUE QUASE ACABANDO */
+.tag-estoque-baixo {
+    display: inline-block;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+.estoque-baixo { color: #b45309; font-weight: bold; }
 </style>
 
 
@@ -464,6 +480,12 @@ unset($_SESSION['mensagem']);
             <div class="component-qty">
                 Quantidade:
                 <?php echo (int)$row['QUANTIDADE']; ?>
+            
+                <?php if ((int)$row['QUANTIDADE'] === 0) { ?>
+                    <span class="tag-desativado" style="background:#f8d7da;color:#721c24;display:inline-block;font-size:12px;font-weight:bold;padding:3px 10px;border-radius:15px;margin-left:8px;">Sem estoque</span>
+                <?php } elseif ((int)$row['QUANTIDADE'] <= ESTOQUE_BAIXO) { ?>
+                    <span class="tag-estoque-baixo">⚠ Quase acabando</span>
+                <?php } ?>
             </div>
 
             <!-- DESCRIÇÃO -->

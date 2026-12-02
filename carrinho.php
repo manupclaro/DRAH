@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/config.php";
+if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 
 $idUser = $_SESSION['iduser'];
 
@@ -249,6 +250,21 @@ $result = $stmt->get_result();
 }
 
 
+
+/* ESTOQUE QUASE ACABANDO */
+.tag-estoque-baixo {
+    display: inline-block;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+.estoque-baixo { color: #b45309; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -319,6 +335,9 @@ $result = $stmt->get_result();
 
     <?php if ($componente['QUANTIDADE'] <= 0) { ?>
         <span class="indisponivel">Sem estoque</span>
+    <?php } ?>
+    <?php if ($componente['QUANTIDADE'] > 0 && $componente['QUANTIDADE'] <= ESTOQUE_BAIXO) { ?>
+        <span class="tag-estoque-baixo">⚠ Quase acabando</span>
     <?php } ?>
 </div>
 

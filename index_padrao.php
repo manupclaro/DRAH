@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/config.php";
+if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 
 if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
     header("Location: login.php");
@@ -609,6 +610,21 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
     }
     .comp-card.comp-desativado { opacity: 0.7; }
     .comp-badge:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ESTOQUE QUASE ACABANDO */
+.tag-estoque-baixo {
+    display: inline-block;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+.estoque-baixo { color: #b45309; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -769,7 +785,10 @@ if ($result->num_rows > 0) {
             <?php } ?>
         </div>
 
-        <div>Estoque: <b><?php echo $row['QUANTIDADE']; ?></b></div>
+        <?php $estoqueBaixo = ($row['QUANTIDADE'] > 0 && $row['QUANTIDADE'] <= ESTOQUE_BAIXO); ?>
+        <div>Estoque: <b class="<?php echo $estoqueBaixo ? 'estoque-baixo' : ''; ?>"><?php echo $row['QUANTIDADE']; ?></b>
+            <?php if ($estoqueBaixo) { ?><span class="tag-estoque-baixo">⚠ Quase acabando</span><?php } ?>
+        </div>
         
         <div class="comp-meta">
             <div class="comp-description">
