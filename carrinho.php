@@ -236,6 +236,18 @@ $result = $stmt->get_result();
     margin-left: 10px;
 }
 
+.tag-desativado {
+    display: inline-block;
+    background: #f8d7da;
+    color: #721c24;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
 
 </style>
 </head>
@@ -271,7 +283,10 @@ $result = $stmt->get_result();
             <!-- GRID DE PRODUTOS -->
             <form action="novopedido.php" method="POST" id="pedidoForm" onsubmit="return validarSelecao()">
                 <div class="products-grid">
-                    <?php while($componente = $result->fetch_assoc()) { ?>
+                    <?php while($componente = $result->fetch_assoc()) {
+                        $desativado = (($componente['STATUS'] ?? 'ATIVO') === 'DESATIVADO');
+                        $bloqueado  = $desativado || $componente['QUANTIDADE'] <= 0;
+                    ?>
 
                     <div class="product-card horizontal-card" data-id="<?= $componente['IDCOMP'] ?>">
                        <input 
@@ -281,7 +296,7 @@ $result = $stmt->get_result();
     value="<?= $componente['IDCARRINHO'] ?>" 
     form="pedidoForm"
     onchange="toggleSelection(this)"
-    <?= $componente['QUANTIDADE'] <= 0 ? 'disabled' : '' ?>
+    <?= $bloqueado ? 'disabled' : '' ?>
 >
 
                         <div class="product-image-horizontal">
@@ -290,7 +305,11 @@ $result = $stmt->get_result();
 
                         <div class="product-content-horizontal">
                             <span class="product-category"><?= $componente['CATEGORIA'] ?></span>
-                            <div class="product-title"><?= $componente['NOME'] ?></div>
+                            <div class="product-title"><?= $componente['NOME'] ?>
+                                <?php if ($desativado) { ?>
+                                    <span class="tag-desativado">● DESATIVADO</span>
+                                <?php } ?>
+                            </div>
                             <div class="product-description"><?= $componente['DESCRICAO'] ?></div>
                             <div class="estoque">
     Estoque:

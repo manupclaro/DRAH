@@ -55,6 +55,67 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             mysqli_stmt_bind_param($stmt, "i", $idPedido);
             mysqli_stmt_execute($stmt);
         }
+
+        /*
+         * PEDIDO APROVADO -> CANCELADO (devolve o estoque)
+         */
+        elseif ($acao == "cancelar" && $statusAtual == "Pedido Aprovado") {
+
+            $motivo = trim($_POST["motivo"] ?? "");
+
+            if ($motivo !== "") {
+
+                mysqli_begin_transaction($conexao);
+
+                try {
+
+                    // 1) Cancela só se AINDA estiver aprovado (evita devolver estoque 2x)
+                    $stmt = mysqli_prepare($conexao, "
+                        UPDATE PEDIDO
+                        SET STATUSPEDIDO = 'CANCELADO',
+                            MOTIVO_CANCELAMENTO = ?,
+                            DATA_CANCELAMENTO = NOW()
+                        WHERE IDPEDIDO = ?
+                          AND STATUSPEDIDO = 'Pedido Aprovado'
+                    ");
+                    mysqli_stmt_bind_param($stmt, "si", $motivo, $idPedido);
+                    mysqli_stmt_execute($stmt);
+
+                    if (mysqli_stmt_affected_rows($stmt) !== 1) {
+                        throw new Exception("Pedido já foi alterado.");
+                    }
+                    mysqli_stmt_close($stmt);
+
+                    // 2) Devolve os componentes ao estoque
+                    $stmt = mysqli_prepare($conexao, "
+                        UPDATE COMPONENTE c
+                        INNER JOIN PEDIDO_COMP pc ON pc.IDCOMP = c.IDCOMP
+                        SET c.QUANTIDADE = c.QUANTIDADE + pc.QUANTIDADE
+                        WHERE pc.IDPEDIDO = ?
+                    ");
+                    mysqli_stmt_bind_param($stmt, "i", $idPedido);
+                    mysqli_stmt_execute($stmt);
+                    mysqli_stmt_close($stmt);
+
+                    // 3) Registra a ENTRADA no histórico de componentes
+                    $stmt = mysqli_prepare($conexao, "
+                        INSERT INTO HISTORICO_COMPONENTE (IDCOMP, TIPO, QUANTIDADE, JUSTIFICATIVA)
+                        SELECT pc.IDCOMP, 'ENTRADA', pc.QUANTIDADE,
+                               CONCAT('Entrada referente ao cancelamento do pedido #', pc.IDPEDIDO)
+                        FROM PEDIDO_COMP pc
+                        WHERE pc.IDPEDIDO = ?
+                    ");
+                    mysqli_stmt_bind_param($stmt, "i", $idPedido);
+                    mysqli_stmt_execute($stmt);
+                    mysqli_stmt_close($stmt);
+
+                    mysqli_commit($conexao);
+
+                } catch (Throwable $e) {
+                    mysqli_rollback($conexao);
+                }
+            }
+        }
     }
 
     // Volta para a própria página depois da alteração
@@ -290,6 +351,57 @@ $result = mysqli_query($conexao, $sql);
         text-align: center;
         margin-top: 25px;
     }
+    /* CANCELAR PEDIDO */
+    .btn-cancelar-pedido {
+        background: #fff;
+        color: #b3261e;
+        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: 20px;
+        border: 2px solid #b3261e;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+    .btn-cancelar-pedido:hover { background: #b3261e; color: white; }
+
+    .modal-cancelar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        background: rgba(0,0,0,0.6);
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-cancelar .modal-box {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 450px;
+    }
+    .modal-cancelar h3 { color: #b3261e; margin-bottom: 12px; }
+    .modal-cancelar textarea {
+        width: 100%;
+        min-height: 100px;
+        padding: 12px;
+        border: 2px solid #b7edea;
+        border-radius: 10px;
+        resize: vertical;
+        font-family: inherit;
+        margin: 10px 0;
+    }
+    .modal-cancelar .botoes { display: flex; gap: 10px; }
+    .modal-cancelar .botoes button { flex: 1; margin-top: 0; }
+    .btn-voltar-modal {
+        background: #fff;
+        color: #333;
+        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: 20px;
+        border: 2px solid #999;
+        cursor: pointer;
+    }
 </style>
 </head>
 <body>
@@ -403,6 +515,11 @@ while($pedido = mysqli_fetch_assoc($result)){
         </button>
     </form>
 
+    <button type="button" class="btn-cancelar-pedido"
+            onclick="abrirCancelar(<?php echo (int)$pedido['IDPEDIDO']; ?>)">
+        Cancelar pedido
+    </button>
+
 <?php } ?>
 
 
@@ -433,6 +550,44 @@ while($pedido = mysqli_fetch_assoc($result)){
 <?php } ?>
 
 </div>
+<!-- POPUP CANCELAR PEDIDO -->
+<div class="modal-cancelar" id="modalCancelar">
+    <div class="modal-box">
+        <h3>Cancelar pedido <span id="numPedidoCancelar"></span></h3>
+        <p>Informe o motivo do cancelamento:</p>
+
+        <form method="POST">
+            <input type="hidden" name="idpedido" id="idPedidoCancelar">
+            <input type="hidden" name="acao" value="cancelar">
+
+            <textarea name="motivo" required maxlength="255"
+                      placeholder="Ex.: usuário desistiu, componente indisponível..."></textarea>
+
+            <div class="botoes">
+                <button type="submit" class="btn-cancelar-pedido">Confirmar cancelamento</button>
+                <button type="button" class="btn-voltar-modal" onclick="fecharCancelar()">Voltar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function abrirCancelar(id) {
+    document.getElementById("idPedidoCancelar").value = id;
+    document.getElementById("numPedidoCancelar").innerText = "#" + id;
+    document.getElementById("modalCancelar").style.display = "flex";
+}
+function fecharCancelar() {
+    document.getElementById("modalCancelar").style.display = "none";
+}
+document.getElementById("modalCancelar").addEventListener("click", function (e) {
+    if (e.target === this) fecharCancelar();
+});
+document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") fecharCancelar();
+});
+</script>
+
 <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </body>
 </html>

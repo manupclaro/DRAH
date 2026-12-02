@@ -9,7 +9,23 @@ if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
 
 $mensagem = "";
 
+$bloqueadoAdd = false;
+
 if (isset($_POST['adicionar'])) {
+    $stmtStatus = $conexao->prepare("SELECT STATUS FROM COMPONENTE WHERE IDCOMP = ?");
+    $idCompCheck = (int)($_POST['idcomp'] ?? 0);
+    $stmtStatus->bind_param("i", $idCompCheck);
+    $stmtStatus->execute();
+    $compRow = $stmtStatus->get_result()->fetch_assoc();
+    $stmtStatus->close();
+
+    if (!$compRow || $compRow['STATUS'] === 'DESATIVADO') {
+        $bloqueadoAdd = true;
+        $mensagem = "Este componente está desativado e não pode ser adicionado ao carrinho.";
+    }
+}
+
+if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
 
     $idComp = $_POST['idcomp'];
     $idUser = $_SESSION['iduser'];
@@ -578,6 +594,21 @@ if (isset($_POST['adicionar'])) {
         height: 200px;
     }
 }
+
+    /* COMPONENTE DESATIVADO */
+    .tag-desativado {
+        display: inline-block;
+        background: #f8d7da;
+        color: #721c24;
+        font-size: 12px;
+        font-weight: bold;
+        padding: 4px 10px;
+        border-radius: 15px;
+        margin-left: 8px;
+        vertical-align: middle;
+    }
+    .comp-card.comp-desativado { opacity: 0.7; }
+    .comp-badge:disabled { opacity: 0.4; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -702,11 +733,15 @@ $result = $stmt->get_result();
 if ($result->num_rows > 0) {
     while($row = $result->fetch_assoc()) {
 ?>
-  <div class="comp-card horizontal-card">
+  <div class="comp-card horizontal-card <?php echo (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') ? 'comp-desativado' : ''; ?>">
+    <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
+        <button type="button" class="comp-badge" disabled title="Componente desativado">+</button>
+    <?php } else { ?>
     <form method="POST">
         <input type="hidden" name="idcomp" value="<?php echo $row['IDCOMP']; ?>">
         <button type="submit" name="adicionar" class="comp-badge">+</button>
     </form>
+    <?php } ?>
 
    <div class="comp-image-horizontal">
     <img 
@@ -729,6 +764,9 @@ if ($result->num_rows > 0) {
 
         <div class="comp-title">
             <?php echo $row['NOME']; ?>
+            <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
+                <span class="tag-desativado">● DESATIVADO</span>
+            <?php } ?>
         </div>
 
         <div>Estoque: <b><?php echo $row['QUANTIDADE']; ?></b></div>

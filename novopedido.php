@@ -48,7 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
                   C.IDCOMP,
                   C.QUANTIDADE AS QUANTIDADE_CARRINHO,
                   CP.NOME,
-                  CP.QUANTIDADE AS ESTOQUE
+                  CP.QUANTIDADE AS ESTOQUE,
+                  CP.STATUS AS STATUS_COMP
               FROM CARRINHO C
               INNER JOIN COMPONENTE CP 
                   ON C.IDCOMP = CP.IDCOMP
@@ -65,6 +66,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
       /* Item não pertence ao usuário ou não existe */
       if (!$item) {
           die("Erro: um dos componentes selecionados não está mais disponível no carrinho.");
+      }
+
+      /* BLOQUEIA COMPONENTE DESATIVADO */
+      if (($item['STATUS_COMP'] ?? 'ATIVO') === 'DESATIVADO') {
+          die("Erro: o componente \"" . htmlspecialchars($item['NOME']) . "\" está desativado e não pode ser solicitado. Remova-o do carrinho.");
       }
 
       /* VERIFICA A QUANTIDADE DIGITADA */
@@ -423,7 +429,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
         <input type="hidden" name="carrinho[]" value="<?= $idCarrinho ?>">
 
         <?php
-        $sql = "SELECT C.*, CP.NOME, CP.IMAGEM, CP.QUANTIDADE AS ESTOQUE
+        $sql = "SELECT C.*, CP.NOME, CP.IMAGEM, CP.QUANTIDADE AS ESTOQUE, CP.STATUS AS STATUS_COMP
                 FROM CARRINHO C
                 JOIN COMPONENTE CP ON C.IDCOMP = CP.IDCOMP
                 WHERE C.IDCARRINHO = ?
@@ -440,6 +446,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
           <div class="item-pedido">
             <img src="componentes/<?= htmlspecialchars($item['IMAGEM']) ?>" width="100">
             <h3><?= htmlspecialchars($item['NOME']) ?></h3>
+            <?php if (($item['STATUS_COMP'] ?? 'ATIVO') === 'DESATIVADO') { ?>
+              <span style="display:inline-block;background:#f8d7da;color:#721c24;font-size:12px;font-weight:bold;padding:4px 10px;border-radius:15px;">● DESATIVADO - remova do carrinho</span>
+            <?php } ?>
 
             <input type="number" class="quantidade" name="quantidade[<?= $idCarrinho ?>]"
               value="<?= $item['QUANTIDADE'] ?>" min="1" max="<?= $item['ESTOQUE'] ?>"

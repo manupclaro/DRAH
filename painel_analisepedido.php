@@ -324,7 +324,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             mysqli_stmt_close($stmt);
 
             header(
-                "Location: analise_pedido.php?id=" .
+                "Location: painel_analisepedido.php?id=" .
                 $idPedido .
                 "&sucesso=recusado"
             );
@@ -434,7 +434,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 mysqli_stmt_close($stmt);
 
                 header(
-                    "Location: analise_pedido.php?id=" .
+                    "Location: painel_analisepedido.php?id=" .
                     $idPedido .
                     "&sucesso=alteracao"
                 );

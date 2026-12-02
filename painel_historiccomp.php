@@ -6,7 +6,7 @@ $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
 if ($id > 0) {
 
-    $sqlComponente = "SELECT NOME
+    $sqlComponente = "SELECT NOME, STATUS
                       FROM COMPONENTE
                       WHERE IDCOMP = $id";
 
@@ -29,7 +29,8 @@ if ($id > 0) {
 
     $sql = "SELECT
                 H.*,
-                C.NOME
+                C.NOME,
+                C.STATUS AS STATUS_COMP
             FROM HISTORICO_COMPONENTE H
             INNER JOIN COMPONENTE C
                 ON C.IDCOMP = H.IDCOMP
@@ -173,6 +174,18 @@ $resultado = $conexao->query($sql);
         text-decoration: none;
     }
 
+.tag-desativado {
+    display: inline-block;
+    background: #f8d7da;
+    color: #721c24;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
     footer {
         text-align: center;
         font-size: 12px;
@@ -200,8 +213,9 @@ $resultado = $conexao->query($sql);
     <div class="container">
         <div class="content">
             <?php if ($id > 0): ?>
-            <a href="editarcomp.php?id=<?php echo $id; ?>" class="voltar"> ← Voltar para edição</a>
-            <h2>Histórico: <?php echo htmlspecialchars($componente['NOME']); ?></h2>
+            <a href="painel_editarcomp.php?id=<?php echo $id; ?>" class="voltar"> ← Voltar para edição</a>
+            <h2>Histórico: <?php echo htmlspecialchars($componente['NOME']); ?>
+            <?php if (($componente['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?><span class="tag-desativado">● DESATIVADO</span><?php } ?></h2>
             <?php else: ?>
             <h2>Histórico de movimentações</h2>
             <?php endif; ?>
@@ -225,7 +239,8 @@ $resultado = $conexao->query($sql);
                         <?php while ($registro = $resultado->fetch_assoc()): ?>
                         <tr>
                             <?php if ($id == 0): ?>
-                            <td><?php echo htmlspecialchars($registro['NOME']); ?></td>
+                            <td><?php echo htmlspecialchars($registro['NOME']); ?>
+                                <?php if (($registro['STATUS_COMP'] ?? 'ATIVO') === 'DESATIVADO') { ?><span class="tag-desativado">● DESATIVADO</span><?php } ?></td>
                             <?php endif; ?>
 
                             <td><?php echo date('d/m/Y H:i', strtotime($registro['DATAHORA'])); ?></td>

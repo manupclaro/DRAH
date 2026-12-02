@@ -225,6 +225,27 @@
       margin: 25px;
     }
 
+.tag-desativado {
+    display: inline-block;
+    background: #f8d7da;
+    color: #721c24;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+    .aviso-desativado {
+      background: #f8d7da;
+      color: #721c24;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
     @media (max-width: 600px) {
       .movimentacao { grid-template-columns: 1fr; }
       header { padding: 0 15px; }
@@ -274,7 +295,14 @@ require_once __DIR__ . "/config.php";
   <div class="container">
 
     <div class="form-card">
-      <h2>Editar Componente</h2>
+      <h2>Editar Componente
+        <?php if (($dados['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?><span class="tag-desativado">● DESATIVADO</span><?php } ?>
+      </h2>
+      <?php if (($dados['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
+      <div class="aviso-desativado">
+        <strong>Justificativa:</strong> <?php echo htmlspecialchars($dados['JUSTIFICATIVA'] ?? 'Não informada'); ?>
+      </div>
+      <?php } ?>
       <form action="painel_editarcompbd.php" method="POST" enctype="multipart/form-data"> 
         <input type="hidden" name="id" value="<?php echo $dados['IDCOMP']; ?>">
         <label>Nome:</label>
@@ -320,7 +348,7 @@ require_once __DIR__ . "/config.php";
         <label>Imagem:</label> 
         <input type="file" name="imagem">
         <button type="submit" class="btn"> Salvar alterações </button>
-        <a href="historico_componentes.php?id=<?php echo $dados['IDCOMP']; ?>" class="btn-historico"> Ver histórico deste componente </a>
+        <a href="painel_historiccomp.php?id=<?php echo $dados['IDCOMP']; ?>" class="btn-historico"> Ver histórico deste componente </a>
       </form>
     </div> 
     <footer> Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
