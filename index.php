@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . "/config.php";
+
+if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -22,112 +24,6 @@ require_once __DIR__ . "/config.php";
         min-height: 100vh;
         padding-top: 80px;
     }
-
-     /* IMAGEM CLICÁVEL */
-.imagem-produto {
-    cursor: pointer;
-    transition: transform 0.3s;
-}
-
-.imagem-produto:hover {
-    transform: scale(1.05);
-}
-
-/* FUNDO DO POPUP */
-.modal-detalhes {
-    display: none;
-    position: fixed;
-    z-index: 3000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.65);
-    justify-content: center;
-    align-items: center;
-}
-
-/* CAIXA DO POPUP */
-.modal-conteudo {
-    background: white;
-    width: 90%;
-    max-width: 750px;
-    padding: 30px;
-    border-radius: 18px;
-    display: flex;
-    gap: 30px;
-    position: relative;
-    align-items: center;
-    animation: abrirModal 0.3s ease;
-}
-
-@keyframes abrirModal {
-    from {
-        opacity: 0;
-        transform: scale(0.8);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-/* IMAGEM GRANDE */
-.modal-imagem {
-    width: 280px;
-    height: 280px;
-    object-fit: contain;
-    border-radius: 12px;
-    background: #fff2e5;
-}
-
-/* INFORMAÇÕES */
-.modal-informacoes {
-    flex: 1;
-}
-
-.modal-informacoes h2 {
-    color: #ED5721;
-    font-size: 25px;
-    margin-bottom: 15px;
-}
-
-.modal-informacoes p {
-    margin-bottom: 15px;
-    font-size: 16px;
-    color: #444;
-    line-height: 1.5;
-}
-
-/* BOTÃO FECHAR */
-.fechar-modal {
-    position: absolute;
-    top: 12px;
-    right: 18px;
-    font-size: 30px;
-    color: #ED5721;
-    cursor: pointer;
-    border: none;
-    background: none;
-}
-
-.fechar-modal:hover {
-    color: #ff7f50;
-}
-
-/* RESPONSIVIDADE */
-@media (max-width: 650px) {
-    .modal-conteudo {
-        flex-direction: column;
-        max-height: 90vh;
-        overflow-y: auto;
-    }
-
-    .modal-imagem {
-        width: 200px;
-        height: 200px;
-    }
-}
 
     /* HEADER */
     header {
@@ -481,7 +377,6 @@ require_once __DIR__ . "/config.php";
     border-radius: 10px;
     text-decoration: none;
     font-weight: bold;
-    transition: 0.3s;
 }
 
 .paginacao a:hover {
@@ -515,6 +410,142 @@ require_once __DIR__ . "/config.php";
     font-size: 14px;
     margin-top: 20px;
 }
+
+     /* IMAGEM CLICÁVEL */
+    .imagem-produto {
+        cursor: pointer;
+        transition: transform 0.3s;
+    }
+
+    .imagem-produto:hover {
+        transform: scale(1.05);
+    }
+
+    /* FUNDO DO POPUP */
+    .modal-detalhes {
+        display: none;
+        position: fixed;
+        z-index: 3000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.65);
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* CAIXA DO POPUP */
+    .modal-conteudo {
+        background: white;
+        width: 90%;
+        max-width: 750px;
+        padding: 30px;
+        border-radius: 18px;
+        display: flex;
+        gap: 30px;
+        position: relative;
+        align-items: center;
+        animation: abrirModal 0.3s ease;
+    }
+
+    @keyframes abrirModal {
+        from {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    /* IMAGEM GRANDE */
+    .modal-imagem {
+        width: 280px;
+        height: 280px;
+        object-fit: contain;
+        border-radius: 12px;
+        background: #fff2e5;
+    }
+
+    /* INFORMAÇÕES */
+    .modal-informacoes {
+        flex: 1;
+    }
+
+    .modal-informacoes h2 {
+        color: #ED5721;
+        font-size: 25px;
+        margin-bottom: 15px;
+    }
+
+    .modal-informacoes p {
+        margin-bottom: 15px;
+        font-size: 16px;
+        color: #444;
+        line-height: 1.5;
+    }
+
+    /* BOTÃO FECHAR */
+    .fechar-modal {
+        position: absolute;
+        top: 12px;
+        right: 18px;
+        font-size: 30px;
+        color: #ED5721;
+        cursor: pointer;
+        border: none;
+        background: none;
+    }
+
+    .fechar-modal:hover {
+        color: #ff7f50;
+    }
+
+/* RESPONSIVIDADE */
+@media (max-width: 650px) {
+    .modal-conteudo {
+        flex-direction: column;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-imagem {
+        width: 200px;
+        height: 200px;
+    }
+}
+
+    /* COMPONENTE DESATIVADO */
+    .tag-desativado {
+        display: inline-block;
+        background: #f8d7da;
+        color: #721c24;
+        font-size: 12px;
+        font-weight: bold;
+        padding: 4px 10px;
+        border-radius: 15px;
+        margin-left: 8px;
+        vertical-align: middle;
+    }
+    .comp-card.comp-desativado { opacity: 0.7; }
+    .comp-badge:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ESTOQUE QUASE ACABANDO */
+.tag-estoque-baixo {
+    display: inline-block;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 15px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+.estoque-baixo { color: #b45309; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -533,7 +564,7 @@ require_once __DIR__ . "/config.php";
         
         <!-- SIDEBAR -->
         <aside class="sidebar">
-            <h2>📦 Categorias</h2>
+            <h2>Categorias</h2>
             <ul class="category-list">
                 <li><a href="?categoria=">Todos</a></li>
                 <li><a href="?categoria=Arduino">Arduino</a></li>
@@ -636,7 +667,10 @@ require_once __DIR__ . "/config.php";
                     while($row = $result->fetch_assoc()) 
                     { ?>
 
-                <div class="comp-card horizontal-card">
+                <div class="comp-card horizontal-card <?php echo (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') ? 'comp-desativado' : ''; ?>">
+                    <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
+                    <button type="button" class="comp-badge" disabled title="Componente desativado">+</button>
+                    <?php }?>
                     <div class="comp-image-horizontal">
                         <img src="componentes/<?php echo htmlspecialchars($row['IMAGEM']); ?>"
                              alt="<?php echo htmlspecialchars($row['NOME']); ?>"
@@ -652,9 +686,23 @@ require_once __DIR__ . "/config.php";
                     <!-- CONTEÚDO -->
                     <div class="comp-content-horizontal">
                         <span class="comp-category"><?php echo $row['CATEGORIA']; ?></span>
-                        <div class="comp-title"><?php echo $row['NOME']; ?></div>
-                        <div>Estoque: <b><?php echo $row['QUANTIDADE']; ?></b></div>
-                        <div class="comp-meta"><div class="comp-description"><?php echo $row['DESCRICAO'];?></div></div>
+
+                        <div class="comp-title"><?php echo $row['NOME']; ?>
+                            <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
+                            <span class="tag-desativado">● DESATIVADO</span>
+                            <?php } ?>
+                        </div>
+
+                        <?php $estoqueBaixo = ($row['QUANTIDADE'] > 0 && $row['QUANTIDADE'] <= ESTOQUE_BAIXO); ?>
+                        <div>Estoque: <b class="<?php echo $estoqueBaixo ? 'estoque-baixo' : ''; ?>"><?php echo $row['QUANTIDADE']; ?></b>
+                            <?php if ($estoqueBaixo) { ?><span class="tag-estoque-baixo">⚠ Quase acabando</span><?php } ?>
+                        </div>
+
+                        <div class="comp-meta">
+                            <div class="comp-description">
+                                <?php echo $row['DESCRICAO'];?>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
