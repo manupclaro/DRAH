@@ -517,21 +517,6 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
     }
 }
 
-    /* COMPONENTE DESATIVADO */
-    .tag-desativado {
-        display: inline-block;
-        background: #f8d7da;
-        color: #721c24;
-        font-size: 12px;
-        font-weight: bold;
-        padding: 4px 10px;
-        border-radius: 15px;
-        margin-left: 8px;
-        vertical-align: middle;
-    }
-    .comp-card.comp-desativado { opacity: 0.7; }
-    .comp-badge:disabled { opacity: 0.4; cursor: not-allowed; }
-
 /* ESTOQUE QUASE ACABANDO */
 .tag-estoque-baixo {
     display: inline-block;
@@ -609,7 +594,7 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
                 $pagina = isset($_GET['pagina']) ? max(1, (int)$_GET['pagina']) : 1;
 
                 // CONSULTA BANCO DE DADOS
-                $sql = "SELECT * FROM COMPONENTE WHERE 1=1";
+                $sql = "SELECT * FROM COMPONENTE WHERE STATUS = 'ATIVO'";
 
                 $parametros = [];
                 $tipos = "";
@@ -631,8 +616,8 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
                 }
 
                 // CONTA OS REGISTROS
-                $sqlTotal = "SELECT COUNT(*) AS total FROM COMPONENTE WHERE 1=1";
-                $sqlTotal .= substr($sql, strlen("SELECT * FROM COMPONENTE WHERE 1=1"));
+                $sqlTotal = "SELECT COUNT(*) AS total FROM COMPONENTE WHERE STATUS = 'ATIVO'";
+                $sqlTotal .= substr($sql, strlen("SELECT * FROM COMPONENTE WHERE STATUS = 'ATIVO'"));
                 $stmtTotal = $conexao->prepare($sqlTotal);
 
                 if (!empty($parametros)) {
@@ -667,10 +652,7 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
                     while($row = $result->fetch_assoc()) 
                     { ?>
 
-                <div class="comp-card horizontal-card <?php echo (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') ? 'comp-desativado' : ''; ?>">
-                    <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
-                    <button type="button" class="comp-badge" disabled title="Componente desativado">+</button>
-                    <?php }?>
+                <div class="comp-card horizontal-card">
                     <div class="comp-image-horizontal">
                         <img src="componentes/<?php echo htmlspecialchars($row['IMAGEM']); ?>"
                              alt="<?php echo htmlspecialchars($row['NOME']); ?>"
@@ -687,11 +669,7 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
                     <div class="comp-content-horizontal">
                         <span class="comp-category"><?php echo $row['CATEGORIA']; ?></span>
 
-                        <div class="comp-title"><?php echo $row['NOME']; ?>
-                            <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
-                            <span class="tag-desativado">● DESATIVADO</span>
-                            <?php } ?>
-                        </div>
+                        <div class="comp-title"><?php echo $row['NOME']; ?></div>
 
                         <?php $estoqueBaixo = ($row['QUANTIDADE'] > 0 && $row['QUANTIDADE'] <= ESTOQUE_BAIXO); ?>
                         <div>Estoque: <b class="<?php echo $estoqueBaixo ? 'estoque-baixo' : ''; ?>"><?php echo $row['QUANTIDADE']; ?></b>

@@ -649,21 +649,6 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
     }
 }
 
-    /* COMPONENTE DESATIVADO */
-    .tag-desativado {
-        display: inline-block;
-        background: #f8d7da;
-        color: #721c24;
-        font-size: 12px;
-        font-weight: bold;
-        padding: 4px 10px;
-        border-radius: 15px;
-        margin-left: 8px;
-        vertical-align: middle;
-    }
-    .comp-card.comp-desativado { opacity: 0.7; }
-    .comp-badge:disabled { opacity: 0.4; cursor: not-allowed; }
-
 /* ESTOQUE QUASE ACABANDO */
 .tag-estoque-baixo {
     display: inline-block;
@@ -766,7 +751,7 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
                 $pagina = isset($_GET['pagina']) ? max(1, (int)$_GET['pagina']) : 1;
 
                 // CONSULTA BANCO DE DADOS
-                $sql = "SELECT * FROM COMPONENTE WHERE 1=1";
+                $sql = "SELECT * FROM COMPONENTE WHERE STATUS = 'ATIVO'";
 
                 $parametros = [];
                 $tipos = "";
@@ -788,8 +773,8 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
                 }
 
                 // CONTA OS REGISTROS
-                $sqlTotal = "SELECT COUNT(*) AS total FROM COMPONENTE WHERE 1=1";
-                $sqlTotal .= substr($sql, strlen("SELECT * FROM COMPONENTE WHERE 1=1"));
+                $sqlTotal = "SELECT COUNT(*) AS total FROM COMPONENTE WHERE STATUS = 'ATIVO'";
+                $sqlTotal .= substr($sql, strlen("SELECT * FROM COMPONENTE WHERE STATUS = 'ATIVO'"));
                 $stmtTotal = $conexao->prepare($sqlTotal);
 
                 if (!empty($parametros)) {
@@ -824,15 +809,11 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
                     while($row = $result->fetch_assoc())
                     { ?>
                 
-                <div class="comp-card horizontal-card <?php echo (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') ? 'comp-desativado' : ''; ?>">
-                    <?php if (($row['STATUS'] ?? 'ATIVO') === 'DESATIVADO') { ?>
-                    <button type="button" class="comp-badge" disabled title="Componente desativado">+</button>
-                    <?php } else { ?>
+                <div class="comp-card horizontal-card">
                     <form method="POST">
                         <input type="hidden" name="idcomp" value="<?php echo $row['IDCOMP']; ?>">
                         <button type="submit" name="adicionar" class="comp-badge">+</button>
                     </form>
-                    <?php } ?>
 
                     <div class="comp-image-horizontal">
                         <img 
