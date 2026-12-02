@@ -524,13 +524,6 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
         pointer-events: none;
     }
 
-    .info-paginacao {
-        text-align: center;
-        color: #555;
-        font-size: 14px;
-        margin-top: 20px;
-    }
-
 /* RODAPÉ */
     footer {
         bottom: 15px;

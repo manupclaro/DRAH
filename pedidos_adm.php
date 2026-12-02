@@ -94,7 +94,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'cancela
 $mensagemCancelamento = $_SESSION['msg_cancelamento'] ?? '';
 unset($_SESSION['msg_cancelamento']);
 
-// Consulta SQL que busca os pedidos do usuário e lista os componentes de cada um
+// ─── PAGINAÇÃO ─────────────────────────────────────────────
+$porPagina = 2;
+$pagina = isset($_GET['pagina']) ? max(1, (int)$_GET['pagina']) : 1;
+
+// Conta quantos pedidos o usuário possui
+$sqlTotal = "SELECT COUNT(*) FROM PEDIDO WHERE IDUSER = :id_user";
+$stmtTotal = $pdo->prepare($sqlTotal);
+$stmtTotal->execute(['id_user' => $id_usuario_logado]);
+
+$totalRegistros = (int)$stmtTotal->fetchColumn();
+$totalPaginas = max(1, ceil($totalRegistros / $porPagina));
+
+// Corrige a página
+$pagina = min($pagina, $totalPaginas);
+$offset = ($pagina - 1) * $porPagina;
+
+// ─── CONSULTA DOS PEDIDOS ───────────────────────────────────
 $sql = "SELECT 
             p.*,
             GROUP_CONCAT(c.NOME SEPARATOR ', ') AS COMPONENTES_LISTA,
@@ -104,10 +120,16 @@ $sql = "SELECT
         LEFT JOIN COMPONENTE c ON pc.IDCOMP = c.IDCOMP
         WHERE p.IDUSER = :id_user
         GROUP BY p.IDPEDIDO
-        ORDER BY p.DATA_PEDIDO DESC";
+        ORDER BY p.DATA_PEDIDO DESC
+        LIMIT :limite OFFSET :offset";
 
 $stmt = $pdo->prepare($sql);
-$stmt->execute(['id_user' => $id_usuario_logado]);
+
+$stmt->bindValue(':id_user', $id_usuario_logado, PDO::PARAM_INT);
+$stmt->bindValue(':limite', $porPagina, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+$stmt->execute();
 $pedidos = $stmt->fetchAll();
 
 // Dicionário de cores para as etiquetas de status
@@ -363,10 +385,60 @@ function formatarDataBR($data) {
         border: 2px solid #999;
         cursor: pointer;
     }
-  </style>
+
+    /* PAGINAÇÃO */
+    .paginacao {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin: 35px 0;
+        flex-wrap: wrap;
+    }
+
+    .paginacao a {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 42px;
+        height: 42px;
+        padding: 0 14px;
+        background: white;
+        color: #006d77;
+        border: 2px solid #b7edea;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .paginacao a:hover {
+        background: #00c2c7;
+        color: white;
+        border-color: #00c2c7;
+    }
+
+    .paginacao span.ativa {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 42px;
+        height: 42px;
+        padding: 0 14px;
+        background: #006d77;
+        color: white;
+        border: 2px solid #006d77;
+        border-radius: 10px;
+        font-weight: bold;
+    }
+
+    .paginacao .desativado {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+</style>
 </head>
 <body>
-<!-- HEADER -->
+  <!-- HEADER -->
   <header>
     <div class="logo">
       <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
@@ -387,121 +459,151 @@ function formatarDataBR($data) {
       <h1>Meus Pedidos</h1>
 
       <?php if (!empty($mensagemCancelamento)): ?>
-          <div class="msg-cancelamento"><?= htmlspecialchars($mensagemCancelamento) ?></div>
+        <div class="msg-cancelamento"><?= htmlspecialchars($mensagemCancelamento) ?></div>
       <?php endif; ?>
 
       <?php if (empty($pedidos)): ?>
-          <p style="text-align:center; color: #666; padding: 40px 0;">
-            Você ainda não realizou nenhum pedido ou reserva.
-          </p>
-      <?php else: ?>
-          <?php foreach ($pedidos as $pedido): 
-              $classe_status = $status_classes[$pedido['STATUSPEDIDO']] ?? 'status-ana';
-          ?>
-              <div class="pedido">
-                <div class="pedido-header">
-                  <strong>Pedido #<?= sprintf('%04d', $pedido['IDPEDIDO']) ?></strong>
+        <p style="text-align:center; color: #666; padding: 40px 0;">Você ainda não realizou nenhum pedido ou reserva.</p>
+        <?php else: ?>
 
-                  <div class="badges">
-                    <span class="<?= $classe_status ?>"><?= htmlspecialchars($pedido['STATUSPEDIDO']) ?></span>
+        <?php foreach ($pedidos as $pedido): 
+          $classe_status = $status_classes[$pedido['STATUSPEDIDO']] ?? 'status-ana';
+        ?>
+          <div class="pedido">
+            <div class="pedido-header">
+              <strong>Pedido #<?= sprintf('%04d', $pedido['IDPEDIDO']) ?></strong>
+
+              <div class="badges">
+                <span class="<?= $classe_status ?>"><?= htmlspecialchars($pedido['STATUSPEDIDO']) ?></span>
                     
-                    <?php if ($pedido['STATUSPEDIDO'] === 'Devolvido'): ?>
-                        <span class="comprovante">Comprovante</span>
-                    <?php endif; ?>
-                  </div>
-                </div>
-
-                <div class="grid">
-                  <div>
-                    <label>Componentes</label>
-                    <div class="info"><?= htmlspecialchars($pedido['COMPONENTES_LISTA'] ?? 'Nenhum componente') ?></div>
-                  </div>
-                  <div>
-                    <label>Quantidade total</label>
-                    <div class="info"><?= (int)$pedido['TOTAL_ITENS'] ?> <?= (int)$pedido['TOTAL_ITENS'] === 1 ? 'item' : 'itens' ?></div>
-                  </div>
-                  <div>
-                    <label>Data de retirada</label>
-                    <div class="info"><?= formatarDataBR($pedido['DATA_RETIRADA'] ?? null) ?></div>
-                  </div>
-                  <div>
-                    <label>Data de devolução</label>
-                    <div class="info">
-                      <?php 
-                        if (!empty($pedido['DATA_DEVOLUCAO']) && $pedido['DATA_DEVOLUCAO'] !== '0000-00-00') {
-                            echo formatarDataBR($pedido['DATA_DEVOLUCAO']) . " (Real)";
-                        } else {
-                            echo formatarDataBR($pedido['DATA_PREVIADEV'] ?? null) . " (Prevista)";
-                        }
-                      ?>
-                    </div>
-                  </div>
-                  <div>
-                    <label>Estado do componente devolvido</label>
-                    <div class="info"><?= htmlspecialchars($pedido['ESTADO_COMPONENTE'] ?? $pedido['ESTADO_DEV'] ?? '—') ?></div>
-                  </div>
-                  <div>
-                    <label>Justificativa</label>
-                    <div class="info"><?= htmlspecialchars($pedido['JUSTIFICATIVA'] ?? '—') ?></div>
-                  </div>
-                  <div style="grid-column: span 2;">
-                    <label>Observações</label>
-                    <div class="info"><?= htmlspecialchars($pedido['OBSERVACOES'] ?? 'Nenhuma observação registrada.') ?></div>
-                  </div>
-                </div>
-                              <?php if (in_array(mb_strtolower((string)$pedido['STATUSPEDIDO']), ['pendente', 'pedido em análise', 'pedido aprovado'], true)): ?>
-                  <div style="margin-top:14px; text-align:right;">
-                    <button type="button" class="btn-cancelar-pedido"
-                            onclick="abrirCancelar(<?= (int)$pedido['IDPEDIDO'] ?>)">
-                      Cancelar pedido
-                    </button>
-                  </div>
+                <?php if ($pedido['STATUSPEDIDO'] === 'Devolvido'): ?>
+                  <span class="comprovante">Comprovante</span>
                 <?php endif; ?>
               </div>
-          <?php endforeach; ?>
+            </div>
+
+            <div class="grid">
+              <div>
+                <label>Componentes</label>
+                <div class="info"><?= htmlspecialchars($pedido['COMPONENTES_LISTA'] ?? 'Nenhum componente') ?></div>
+              </div>
+
+              <div>
+                <label>Quantidade total</label>
+                <div class="info"><?= (int)$pedido['TOTAL_ITENS'] ?> <?= (int)$pedido['TOTAL_ITENS'] === 1 ? 'item' : 'itens' ?></div>
+              </div>
+              
+              <div>
+                <label>Data de retirada</label>
+                <div class="info"><?= formatarDataBR($pedido['DATA_RETIRADA'] ?? null) ?></div>
+              </div>
+              
+              <div>
+                <label>Data de devolução</label>
+                <div class="info">
+                  <?php 
+                  if (!empty($pedido['DATA_DEVOLUCAO']) && $pedido['DATA_DEVOLUCAO'] !== '0000-00-00') {
+                    echo formatarDataBR($pedido['DATA_DEVOLUCAO']) . " (Real)";
+                  } else {
+                    echo formatarDataBR($pedido['DATA_PREVIADEV'] ?? null) . " (Prevista)";
+                  }
+                  ?>
+                </div>
+              </div>
+              
+              <div>
+                <label>Estado do componente devolvido</label>
+                <div class="info"><?= htmlspecialchars($pedido['ESTADO_COMPONENTE'] ?? $pedido['ESTADO_DEV'] ?? '—') ?></div>
+              </div>
+              
+              <div>
+                <label>Justificativa</label>
+                <div class="info"><?= htmlspecialchars($pedido['JUSTIFICATIVA'] ?? '—') ?></div>
+              </div>
+              
+              <div style="grid-column: span 2;">
+                <label>Observações</label>
+                <div class="info"><?= htmlspecialchars($pedido['OBSERVACOES'] ?? 'Nenhuma observação registrada.') ?></div>
+              </div>
+            </div>
+
+            <?php if (in_array(mb_strtolower((string)$pedido['STATUSPEDIDO']), ['pendente', 'pedido em análise', 'pedido aprovado'], true)): ?>
+              <div style="margin-top:14px; text-align:right;">
+                <button type="button" class="btn-cancelar-pedido" onclick="abrirCancelar(<?= (int)$pedido['IDPEDIDO'] ?>)">Cancelar pedido</button>
+              </div>
+            <?php endif; ?>
+          </div>
+        <?php endforeach; ?>
       <?php endif; ?>
 
+      <?php if ($totalPaginas > 1): ?>
+        <div class="paginacao">
+          <!-- ANTERIOR -->
+          <?php if ($pagina > 1): ?>
+            <a href="?pagina=<?= $pagina - 1 ?>">&laquo; Anterior</a>
+          <?php endif; ?>
+
+          <!-- NÚMEROS -->
+          <?php for ($i = 1; $i <= $totalPaginas; $i++): ?>
+            <?php if ($i == $pagina): ?>
+              <span class="ativa"><?= $i ?></span>
+              <?php else: ?>
+                <a href="?pagina=<?= $i ?>">
+                  <?= $i ?>
+                </a>
+            <?php endif; ?>
+
+          <?php endfor; ?>
+
+          <!-- PRÓXIMA -->
+          <?php if ($pagina < $totalPaginas): ?>
+            <a href="?pagina=<?= $pagina + 1 ?>">Próxima &raquo;</a>
+          <?php endif; ?>
+          </div>
+      <?php endif; ?>
     </section>
 
     <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
   </div>
 
-<!-- POPUP CANCELAR PEDIDO -->
-<div class="modal-cancelar" id="modalCancelar">
-  <div class="modal-box">
-    <h3>Cancelar pedido <span id="numPedidoCancelar"></span></h3>
-    <p>Tem certeza? Se quiser, conte o motivo (opcional):</p>
+  <!-- POPUP CANCELAR PEDIDO -->
+  <div class="modal-cancelar" id="modalCancelar">
+      <div class="modal-box">
+        <h3>Cancelar pedido <span id="numPedidoCancelar"></span></h3>
+        <p>Tem certeza? Se quiser, conte o motivo (opcional):</p>
 
-    <form method="POST">
-      <input type="hidden" name="acao" value="cancelar">
-      <input type="hidden" name="idpedido" id="idPedidoCancelar">
+        <form method="POST">
+          <input type="hidden" name="acao" value="cancelar">
+          <input type="hidden" name="idpedido" id="idPedidoCancelar">
 
-      <textarea name="motivo" maxlength="200" placeholder="Ex.: não preciso mais dos componentes..."></textarea>
+          <textarea name="motivo" maxlength="200" placeholder="Ex.: não preciso mais dos componentes..."></textarea>
 
-      <div class="botoes">
-        <button type="submit" class="btn-cancelar-pedido">Confirmar cancelamento</button>
-        <button type="button" class="btn-voltar-modal" onclick="fecharCancelar()">Voltar</button>
+          <div class="botoes">
+            <button type="submit" class="btn-cancelar-pedido">Confirmar cancelamento</button>
+            <button type="button" class="btn-voltar-modal" onclick="fecharCancelar()">Voltar</button>
+          </div>
+        </form>
       </div>
-    </form>
   </div>
-</div>
 
-<script>
-function abrirCancelar(id) {
-    document.getElementById("idPedidoCancelar").value = id;
-    document.getElementById("numPedidoCancelar").innerText = "#" + String(id).padStart(4, "0");
-    document.getElementById("modalCancelar").style.display = "flex";
-}
-function fecharCancelar() {
-    document.getElementById("modalCancelar").style.display = "none";
-}
-document.getElementById("modalCancelar").addEventListener("click", function (e) {
-    if (e.target === this) fecharCancelar();
-});
-document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") fecharCancelar();
-});
-</script>
+  <script>
+      function abrirCancelar(id) {
+          document.getElementById("idPedidoCancelar").value = id;
+          document.getElementById("numPedidoCancelar").innerText = "#" + String(id).padStart(4, "0");
+          document.getElementById("modalCancelar").style.display = "flex";
+      }
 
+      function fecharCancelar() {
+          document.getElementById("modalCancelar").style.display = "none";
+      }
+
+      document.getElementById("modalCancelar").addEventListener("click",  function (e) {
+          if (e.target === this) fecharCancelar();
+      });
+      
+      document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") fecharCancelar();
+      });
+  </script>
 </body>
 </html>

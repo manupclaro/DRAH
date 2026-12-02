@@ -475,7 +475,7 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
     border-radius: 12px;
 }
 
-        /* PAGINAÇÃO */
+    /* PAGINAÇÃO */
     .paginacao {
         display: flex;
         justify-content: center;
@@ -523,13 +523,6 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
     .paginacao .desativado {
         opacity: 0.4;
         pointer-events: none;
-    }
-
-    .info-paginacao {
-        text-align: center;
-        color: #555;
-        font-size: 14px;
-        margin-top: 20px;
     }
 
     /* RODAPÉ */
