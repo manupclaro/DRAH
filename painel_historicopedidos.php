@@ -1,44 +1,86 @@
 <?php
 require_once __DIR__ . "/config.php";
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once __DIR__ . "/historico_pedido_funcoes.php";
+
+// Inclui no histórico pedidos antigos ou novos que ainda não tenham nenhum registro.
+// Para pedidos antigos, este é apenas o estado atual disponível, não uma recuperação
+// das etapas anteriores que nunca foram gravadas.
+$pedidosSemHistorico = mysqli_query(
+    $conexao,
+    "SELECT p.IDPEDIDO
+     FROM PEDIDO p
+     LEFT JOIN HISTORICO_PEDIDO h ON h.IDPEDIDO = p.IDPEDIDO
+     WHERE h.IDPEDIDO IS NULL
+     ORDER BY p.IDPEDIDO"
+);
+
+if ($pedidosSemHistorico) {
+    while ($pedidoSemHistorico = mysqli_fetch_assoc($pedidosSemHistorico)) {
+        $idPedidoSemHistorico = (int)$pedidoSemHistorico['IDPEDIDO'];
+        registrarHistoricoPedido(
+            $conexao,
+            $idPedidoSemHistorico,
+            'Registro inicial',
+            'Sistema',
+            'Primeiro estado disponível copiado para a linha do tempo. Ações anteriores à ativação do histórico não podem ser recuperadas automaticamente.'
+        );
+    }
+}
+
+if (!function_exists('h')) {
+    function h($valor) {
+        return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('dataHistoricoBR')) {
+    function dataHistoricoBR($data, $comHora = false) {
+        if (empty($data) || strpos((string)$data, '0000-00-00') === 0) {
+            return '—';
+        }
+        $timestamp = strtotime((string)$data);
+        return $timestamp ? date($comHora ? 'd/m/Y H:i' : 'd/m/Y', $timestamp) : '—';
+    }
+}
+
 $sql = "
-
-SELECT 
-
-    p.IDPEDIDO,
-    p.STATUSPEDIDO,
-    p.OBSERVACOES,
-    p.DATA_RETIRADA,
-    p.DATA_DEVOLUCAO,
-
-    u.NOME,
-    u.EMAIL,
-    u.TELEFONE,
-
-    GROUP_CONCAT(c.NOME SEPARATOR ', ') AS COMPONENTES,
-    GROUP_CONCAT(pc.QUANTIDADE SEPARATOR ', ') AS QUANTIDADES
-
-FROM PEDIDO p
-
-INNER JOIN USUARIO u
-ON p.IDUSER = u.IDUSER
-
-INNER JOIN PEDIDO_COMP pc
-ON p.IDPEDIDO = pc.IDPEDIDO
-
-INNER JOIN COMPONENTE c
-ON pc.IDCOMP = c.IDCOMP
-
-WHERE p.STATUSPEDIDO = 'DEVOLVIDO'
-
-GROUP BY p.IDPEDIDO
-
-ORDER BY p.DATA_DEVOLUCAO DESC
-
+    SELECT h.*
+    FROM HISTORICO_PEDIDO h
+    INNER JOIN (
+        SELECT IDPEDIDO, MAX(DATA_REGISTRO) AS ULTIMA_ACAO
+        FROM HISTORICO_PEDIDO
+        GROUP BY IDPEDIDO
+    ) ult ON ult.IDPEDIDO = h.IDPEDIDO
+    ORDER BY ult.ULTIMA_ACAO DESC, h.IDPEDIDO DESC,
+             h.DATA_REGISTRO ASC, h.IDHISTORICO ASC
 ";
 
 $result = mysqli_query($conexao, $sql);
+if (!$result) {
+    die("Não foi possível carregar o histórico dos pedidos. Verifique se a tabela HISTORICO_PEDIDO foi criada.");
+}
 
+$historicos = [];
+while ($linha = mysqli_fetch_assoc($result)) {
+    $id = (int)$linha['IDPEDIDO'];
+    $historicos[$id][] = $linha;
+}
+
+function classeStatusHistorico($status) {
+    $normalizado = mb_strtolower(trim((string)$status), 'UTF-8');
+    if (str_contains($normalizado, 'altera')) return 'alteracao';
+    if (str_contains($normalizado, 'aprov')) return 'aprovado';
+    if (str_contains($normalizado, 'retir')) return 'retirado';
+    if (str_contains($normalizado, 'devolv')) return 'devolvido';
+    if (str_contains($normalizado, 'recus')) return 'recusado';
+    if (str_contains($normalizado, 'cancel')) return 'cancelado';
+    return 'analise';
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -46,7 +88,6 @@ $result = mysqli_query($conexao, $sql);
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Histórico de Pedidos | DRAH</title>
-
 <style>
   * {
         margin: 0;
@@ -62,7 +103,7 @@ $result = mysqli_query($conexao, $sql);
         padding-top: 140px;
     }
 
-    /* HEADER */
+    /* HEADER - mantido igual ao painel_devolverpedidos */
     header {
         position: fixed;
         top: 0;
@@ -81,7 +122,7 @@ $result = mysqli_query($conexao, $sql);
         display: flex;
         align-items: center;
         gap: 15px;
-    }  
+    }
 
     .logo img {
         height: 50px;
@@ -114,125 +155,148 @@ $result = mysqli_query($conexao, $sql);
         color: #006d77;
     }
 
-  /* CONTAINER DA LISTA */
-  .content {
-    width:100%;
-    flex:1;
-    padding:8px 18px;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
+  /* CONTAINER E TÍTULO - iguais ao painel_devolverpedidos */
+  .container {
+    width: 100%;
+    padding: 8px 18px;
+    flex: 1;
   }
 
   h2 {
-    color:#006d77;
-    font-size:24px;
-    font-weight:800;
-    margin-bottom:26px;
-    text-align:center;
+    text-align: center;
+    color: #006d77;
+    font-size: 24px;
+    margin-bottom: 20px;
+    font-weight: 800;
   }
 
-  /* CARDS DOS PEDIDOS */
+  /* PESQUISA E CARDS - mesmo padrão do painel_devolverpedidos */
   .pedido-card {
-    width:90%;
-    max-width:750px;
-    background:white;
-    border-left:5px solid #006d77;
-    border-radius:16px;
-    padding:18px 22px;
-    margin-bottom:20px;
+    width: 90%;
+    max-width: 750px;
+    background: white;
+    border-left: 6px solid #006d77;
+    border-radius: 14px;
+    padding: 18px;
+    margin: 18px auto;
+    position: relative;
   }
 
-  .pedido-card img {
-    width:60px;
-    height:60px;
-    border-radius:50%;
-    object-fit:cover;
-    border:3px solid #006d77;
-    margin-bottom:10px;
+  .pedido-card:hover {
+    border: 2px solid #00c2c7;
+    border-left: 6px solid #006d77;
   }
 
-  .header-user {
-    display:flex;
-    align-items:center;
-    gap:14px;
-    margin-bottom:12px;
-    justify-content:center;
+  /* AGRUPAMENTO DOS REGISTROS DE CADA PEDIDO */
+  .pedido-grupo {
+    width: 90%;
+    max-width: 750px;
+    margin: 18px auto 28px auto;
   }
 
-  .nome {
-    font-size:18px;
-    font-weight:800;
-    color:#003F47;
+  .pedido-grupo-titulo {
+    background: #006d77;
+    color: white;
+    font-size: 18px;
+    font-weight: 800;
+    padding: 12px 18px;
+    border-radius: 12px;
+    margin-bottom: 12px;
   }
 
-  .detalhes p {
-    font-size:15px;
-    margin:6px 0 12px 0;
-    color:#333;
-    text-align:center;
+  /* Cada alteração de status continua em um cartão separado */
+  .pedido-grupo .pedido-card {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0;
   }
 
-  .label {
-    font-weight:700;
-    color:#006d77;
+  .evento-titulo {
+    color: #006d77;
+    font-size: 17px;
+    font-weight: 800;
+    margin: 14px 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #b7edea;
   }
 
-  .status {
-    text-align:center;
-    background:#E5FFFA;
-    color:#006d77;
-    font-size:15px;
-    font-weight:800;
-    padding:6px 12px;
-    border-radius:10px;
-    margin-bottom:14px;
-    width:fit-content;
-    border:2px solid #006d77;
-    margin-left:auto;
-    margin-right:auto;
+  .registro-status.analise {
+    background: #e5ffff;
+    color: #006d77;
   }
 
-  .obs {
-    text-align:center;
-    font-size:14px;
-    font-style:italic;
-    background:#E5FFFA;
-    padding:8px;
-    border-radius:8px;
-    color:#222;
-    margin-top:8px;
+  .registro-status.alteracao {
+    background: #fff3cd;
+    color: #856404;
   }
 
+  .registro-status.aprovado,
+  .registro-status.devolvido {
+    background: #d4edda;
+    color: #155724;
+  }
 
-.sem-historico{
-    background:white;
-    width:100%;
-    max-width:700px;
-    margin:40px auto;
-    padding:40px 30px;
-    border-radius:20px;
-    text-align:center;
-    box-shadow:0 4px 12px rgba(0,0,0,0.08);
-}
+  .registro-status.retirado {
+    background: #d1ecf1;
+    color: #0c5460;
+  }
 
-.sem-historico h3{
-    color:#006d77;
-    font-size:30px;
-    margin-bottom:10px;
-}
+  .registro-status.recusado,
+  .registro-status.cancelado {
+    background: #f8d7da;
+    color: #721c24;
+  }
 
-.sem-historico p{
-    color:#666;
-    font-size:17px;
-    margin-bottom:25px;
-}
+  .pedido-card p {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
 
-.sem-historico img{
-    width:100%;
-    max-width:320px;
-    height:auto;
-}
+  .bloco-componentes {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #e5fffa;
+    border-left: 4px solid #00c2c7;
+    border-radius: 10px;
+  }
+
+  .bloco-componentes strong {
+    display: block;
+    color: #006d77;
+    margin-bottom: 8px;
+  }
+
+  .componente-historico {
+    background: white;
+    padding: 7px 10px;
+    border-radius: 8px;
+    margin: 6px 0;
+  }
+
+  .descricao-evento {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #f2fbfa;
+    border-left: 4px solid #006d77;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .status-prazo {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .dentro {background: #b7f5c2; color: green;}
+
+  .label {font-weight:700; color: #006d77;}
+  p {font-size:15px; color:#333; margin:5px 0;}
 
   /* RODAPÉ */
     footer {
@@ -243,140 +307,216 @@ $result = mysqli_query($conexao, $sql);
         margin-top: 25px;
         margin-bottom: 25px;
     }
-</style>
 
+    .sem-historico {
+        background: white;
+        width: 100%;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 40px 30px;
+        border-radius: 20px;
+        text-align: center;
+    }
+
+    .sem-historico h3 {
+        color: #006d77;
+        font-size: 30px;
+        margin-bottom: 10px;
+    }
+
+    .sem-historico p {
+        color: #666;
+        font-size: 17px;
+        margin-bottom: 25px;
+    }
+
+    .sem-historico img {
+        width: 100%;
+        max-width: 320px;
+        height: auto;
+    }
+    /* SUB NAV */
+    .subnav {
+        position: fixed;
+        top: 80px;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        padding: 10px 0;
+        background: #b7edea;
+        z-index: 999;
+    }
+
+    .subnav a {
+        background: #e5ffff;
+        color: #006d77;
+        text-decoration: none;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .subnav a:hover,
+    .subnav a.active {
+        background: #006d77;
+        color: white;
+    }
+</style>
 </head>
 <body>
 <!-- HEADER -->
-    <header>
-        <div class="logo">
+<header>
+    <div class="logo">
         <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
-        </div>
-        <nav class="menu-superior">
-            <a href="index_adm.php">Início</a>
-            <a href="painel_pedidos.php">Pedidos</a>
-            <a href="paineladm.html">Painel ADM</a>
-            <a href="logout.php">Logout</a>
-        </nav>
-  </header>
-
-<!-- CONTEÚDO -->
-<div class="content">
-  <h2>📜 Histórico de Pedidos Finalizados</h2>
-
-<?php
-
-if(mysqli_num_rows($result) > 0){
-
-while($pedido = mysqli_fetch_assoc($result)){
-
-?>
-
-<div class="pedido-card">
-
-    <div class="status">
-        🔁 Situação: Componente devolvido
     </div>
+    <nav class="menu-superior">
+        <a href="index_adm.php">Início</a>
+        <a href="painel_pedidos.php" class="active">Pedidos</a>
+        <a href="paineladm.html">Painel ADM</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
+<!-- SUB NAV -->
+<div class="subnav">
+    <a href="painel_avaliarpedidos.php">Avaliar Pedidos</a>
+    <a href="painel_historicopedidos.php" class="active">Histórico de Pedidos</a>
+    <a href="painel_devolverpedidos.php">Devolver Pedidos</a>
+</div>
+<div class="container">
+    <h2>📜 Histórico Completo de Pedidos</h2>
 
-    <div class="header-user">
-
-        <img 
-            src="componentes/fotoperfil.jpg"
-            alt="Foto usuário"
+    <div class="search-bar" style="display:flex; justify-content:center; margin-bottom:22px;">
+        <input
+            type="text"
+            id="pesquisa"
+            placeholder="🔍 Pesquisar pedidos..."
+            style="
+                width:90%;
+                max-width:500px;
+                padding:12px;
+                border-radius:12px;
+                border:2px solid #006d77;
+                font-size:15px;
+                outline:none;
+            "
+            onkeyup="filtrarPedidos()"
         />
+    </div>
 
-        <div class="nome">
-            <?php echo $pedido['NOME']; ?>
+<?php if (!empty($historicos)): ?>
+    <?php foreach ($historicos as $idPedido => $registros): ?>
+        <div class="pedido-grupo pedido-item">
+            <div class="pedido-grupo-titulo">Pedido #<?= (int)$idPedido ?></div>
+
+            <?php foreach ($registros as $registro):
+                $dados = json_decode($registro['DADOS_JSON'] ?? '', true);
+                if (!is_array($dados)) $dados = [];
+                $usuario = $dados['usuario'] ?? [];
+                $datas = $dados['datas'] ?? [];
+                $componentes = $dados['componentes'] ?? [];
+                if (!is_array($componentes)) $componentes = [];
+                $classe = classeStatusHistorico($registro['STATUSPEDIDO'] ?? '');
+                $statusExibicao = ($registro['STATUSPEDIDO'] ?? '') === 'Pendente'
+                    ? 'Pedido em Análise'
+                    : ($registro['STATUSPEDIDO'] ?? 'Não informado');
+            ?>
+                <div class="pedido-card">
+                    <div class="status-prazo registro-status <?= h($classe) ?>">
+                        Status: <?= h($statusExibicao) ?>
+                    </div>
+
+                    <div class="evento-titulo">
+                        <?= h($registro['EVENTO'] ?? 'Atualização do pedido') ?>
+                    </div>
+
+                    <p>
+                        <span class="label">Data e hora do registro:</span>
+                        <?= dataHistoricoBR($registro['DATA_REGISTRO'] ?? null, true) ?>
+                    </p>
+                    <p>
+                        <span class="label">Usuário:</span>
+                        <?= h($usuario['nome'] ?? 'Não informado') ?>
+                    </p>
+                    <p>
+                        <span class="label">Email:</span>
+                        <?= h($usuario['email'] ?? 'Não informado') ?>
+                    </p>
+                    <p>
+                        <span class="label">Telefone:</span>
+                        <?= h($usuario['telefone'] ?? 'Não informado') ?>
+                    </p>
+                    <p>
+                        <span class="label">Data do pedido:</span>
+                        <?= dataHistoricoBR($datas['pedido'] ?? null) ?>
+                    </p>
+                    <p>
+                        <span class="label">Data de retirada:</span>
+                        <?= dataHistoricoBR($datas['retirada'] ?? null) ?>
+                    </p>
+                    <p>
+                        <span class="label">Devolução prevista:</span>
+                        <?= dataHistoricoBR($datas['devolucao_prevista'] ?? null) ?>
+                    </p>
+                    <p>
+                        <span class="label">Devolução real:</span>
+                        <?= dataHistoricoBR($datas['devolucao_real'] ?? null) ?>
+                    </p>
+                    <p>
+                        <span class="label">Justificativa:</span>
+                        <?= nl2br(h($dados['justificativa'] ?? '—')) ?>
+                    </p>
+                    <p>
+                        <span class="label">Observações do pedido:</span>
+                        <?= nl2br(h($dados['observacoes'] ?? '—')) ?>
+                    </p>
+
+                    <div class="bloco-componentes">
+                        <strong>Componentes e quantidades:</strong>
+                        <?php if (!empty($componentes)): ?>
+                            <?php foreach ($componentes as $componente): ?>
+                                <p class="componente-historico">
+                                    <?= h($componente['nome'] ?? 'Componente') ?> —
+                                    Quantidade: <?= (int)($componente['quantidade'] ?? 0) ?>
+                                </p>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p class="componente-historico">Nenhum componente registrado neste momento.</p>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if (!empty($registro['DESCRICAO'])): ?>
+                        <div class="descricao-evento">
+                            <span class="label">Detalhes desta ação:</span><br>
+                            <?= nl2br(h($registro['DESCRICAO'])) ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
         </div>
-
+    <?php endforeach; ?>
+<?php else: ?>
+    <div class="sem-historico">
+        <h3>📭 Nenhum histórico encontrado</h3>
+        <p>Ainda não existem registros de pedidos. Depois de configurar a tabela, execute a migração inicial.</p>
+        <img src="imagens/sem_pedidos.png" alt="Nenhum pedido encontrado">
     </div>
+<?php endif; ?>
 
-    <div class="detalhes">
-
-        <p>
-            <span class="label">Email:</span>
-            <?php echo $pedido['EMAIL']; ?>
-        </p>
-
-        <p>
-            <span class="label">Telefone:</span>
-            <?php echo $pedido['TELEFONE']; ?>
-        </p>
-
-        <p>
-            <span class="label">Componentes:</span>
-            <?php echo $pedido['COMPONENTES']; ?>
-        </p>
-
-        <p>
-            <span class="label">Quantidade:</span>
-            <?php echo $pedido['QUANTIDADES']; ?>
-        </p>
-
-        <p>
-            <span class="label">Retirada:</span>
-
-            <?php
-            echo date(
-                'd/m/Y',
-                strtotime($pedido['DATA_RETIRADA'])
-            );
-            ?>
-        </p>
-
-        <p>
-            <span class="label">Devolução:</span>
-
-            <?php
-            echo date(
-                'd/m/Y',
-                strtotime($pedido['DATA_DEVOLUCAO'])
-            );
-            ?>
-        </p>
-
-        <p>
-            <span class="label">Observações:</span>
-
-            <?php
-            echo $pedido['OBSERVACOES'];
-            ?>
-        </p>
-
-    </div>
-
-    <div class="obs">
-
-        “Pedido finalizado e devolvido ao estoque.”
-
-    </div>
-
+    <footer>
+        Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware
+    </footer>
 </div>
 
-<?php
+<script>
+function filtrarPedidos() {
+    const input = document.getElementById("pesquisa").value.toLowerCase();
+    document.querySelectorAll(".pedido-item").forEach(pedido => {
+        pedido.style.display = pedido.innerText.toLowerCase().includes(input) ? "block" : "none";
+    });
 }
-
-}else{
-
-echo "
-
-<div class='sem-historico'>
-
-    <h3>📭 Nenhum histórico encontrado</h3>
-
-    <p>
-        Ainda não existem pedidos finalizados.
-    </p>
-
-    <img src='imagens/sem_pedidos.png'>
-
-</div>
-
-";
-
-}
-?>
-<footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
-</div>
+</script>
 </body>
 </html>
