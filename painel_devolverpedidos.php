@@ -1,8 +1,239 @@
 <?php
-require_once __DIR__ . "/config.php";
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
+if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
+    header("Location: login.php");
+    exit();
+}
+
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: index_padrao.php");
+    exit();
+}
+
+require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/historico_pedido_funcoes.php";
+
+// Escapa o texto antes de mostrar na tela
+if (!function_exists('h')) {
+    function h($valor) {
+        return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+// Formata datas como DD/MM/AAAA (ou "—" quando estiver vazia)
+if (!function_exists('dataBR')) {
+    function dataBR($data) {
+        if (empty($data) || strpos((string)$data, '0000-00-00') === 0) {
+            return "—";
+        }
+        return date('d/m/Y', strtotime($data));
+    }
+}
+
+/*
+ * CONDIÇÕES DE DEVOLUÇÃO
+ *
+ * true  = os itens voltam automaticamente ao estoque
+ * false = o estoque NÃO é reposto automaticamente (item danificado ou
+ *         faltando): o administrador ajusta manualmente depois.
+ *
+ * Para repor o estoque em todos os casos, troque tudo para true.
+ */
+$CONDICOES = [
+    'Perfeito estado' => true,
+    'Pequenos danos'  => true,
+    'Danos graves'    => false,
+    'Faltando itens'  => false,
+];
+
+$mensagem = "";
+$tipoMensagem = "";
+
+switch ($_GET["sucesso"] ?? "") {
+
+    case "devolvido":
+        $mensagem = "Devolução registrada e estoque atualizado!";
+        $tipoMensagem = "sucesso";
+        break;
+
+    case "devolvido_sem_estoque":
+        $mensagem = "Devolução registrada. Como há danos ou itens faltando, o estoque NÃO foi reposto automaticamente: ajuste-o manualmente.";
+        $tipoMensagem = "aviso";
+        break;
+}
+
+
+/*
+ * REGISTRAR DEVOLUÇÃO
+ * RETIRADO -> DEVOLVIDO (+ reposição de estoque, quando for o caso)
+ */
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $idPedido   = intval($_POST["idpedido"] ?? 0);
+    $condicao   = $_POST["condicao"] ?? "";
+    $observacao = trim($_POST["observacao"] ?? "");
+
+    if ($idPedido <= 0 || !array_key_exists($condicao, $CONDICOES)) {
+
+        $mensagem = "Dados da devolução inválidos.";
+        $tipoMensagem = "erro";
+
+    } else {
+
+        mysqli_begin_transaction($conexao);
+
+        try {
+
+            /*
+             * Trava o pedido para que ninguém registre a mesma
+             * devolução duas vezes.
+             */
+            $stmt = mysqli_prepare(
+                $conexao,
+                "SELECT STATUSPEDIDO, OBSERVACOES
+                 FROM PEDIDO
+                 WHERE IDPEDIDO = ?
+                 FOR UPDATE"
+            );
+            mysqli_stmt_bind_param($stmt, "i", $idPedido);
+            mysqli_stmt_execute($stmt);
+            $pedidoAtual = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+            mysqli_stmt_close($stmt);
+
+            if (!$pedidoAtual || strcasecmp($pedidoAtual["STATUSPEDIDO"], "RETIRADO") !== 0) {
+                throw new Exception("Este pedido não está aguardando devolução.");
+            }
+
+            // Preserva os dados enquanto o pedido ainda estava retirado.
+            garantirHistoricoInicialPedido($conexao, $idPedido);
+
+            $voltaAoEstoque = $CONDICOES[$condicao];
+
+            if ($voltaAoEstoque) {
+
+                $stmt = mysqli_prepare(
+                    $conexao,
+                    "SELECT IDCOMP, QUANTIDADE FROM PEDIDO_COMP WHERE IDPEDIDO = ?"
+                );
+                mysqli_stmt_bind_param($stmt, "i", $idPedido);
+                mysqli_stmt_execute($stmt);
+                $resItens = mysqli_stmt_get_result($stmt);
+
+                $itens = [];
+                while ($item = mysqli_fetch_assoc($resItens)) {
+                    $itens[] = $item;
+                }
+                mysqli_stmt_close($stmt);
+
+                foreach ($itens as $item) {
+
+                    $idComp     = (int)$item["IDCOMP"];
+                    $quantidade = (int)$item["QUANTIDADE"];
+
+                    // Devolve a quantidade ao estoque
+                    $stmtEstoque = mysqli_prepare(
+                        $conexao,
+                        "UPDATE COMPONENTE SET QUANTIDADE = QUANTIDADE + ? WHERE IDCOMP = ?"
+                    );
+                    mysqli_stmt_bind_param($stmtEstoque, "ii", $quantidade, $idComp);
+
+                    if (!mysqli_stmt_execute($stmtEstoque)) {
+                        throw new Exception("Erro ao repor o estoque.");
+                    }
+                    mysqli_stmt_close($stmtEstoque);
+
+                    // Registra a entrada no histórico do componente
+                    $tipo = "ENTRADA";
+                    $justificativa = "Devolução referente ao pedido #" . $idPedido;
+
+                    $stmtHist = mysqli_prepare(
+                        $conexao,
+                        "INSERT INTO HISTORICO_COMPONENTE (IDCOMP, TIPO, QUANTIDADE, JUSTIFICATIVA)
+                         VALUES (?, ?, ?, ?)"
+                    );
+                    mysqli_stmt_bind_param($stmtHist, "isis", $idComp, $tipo, $quantidade, $justificativa);
+
+                    if (!mysqli_stmt_execute($stmtHist)) {
+                        throw new Exception("Erro ao registrar o histórico do componente.");
+                    }
+                    mysqli_stmt_close($stmtHist);
+                }
+            }
+
+            /*
+             * Guarda a condição e as observações da devolução junto das
+             * observações do pedido (mesmo padrão usado na análise).
+             */
+            $registro = "[DEVOLUÇÃO] Condição: " . $condicao;
+
+            if ($observacao !== "") {
+                $registro .= "\n" . $observacao;
+            }
+
+            $obsAntigas = trim((string)$pedidoAtual["OBSERVACOES"]);
+            $novaObs = ($obsAntigas !== "")
+                ? $pedidoAtual["OBSERVACOES"] . "\n\n" . $registro
+                : $registro;
+
+            $stmt = mysqli_prepare(
+                $conexao,
+                "UPDATE PEDIDO
+                 SET STATUSPEDIDO = 'DEVOLVIDO',
+                     DATA_DEVOLUCAO = CURDATE(),
+                     OBSERVACOES = ?
+                 WHERE IDPEDIDO = ?"
+            );
+            mysqli_stmt_bind_param($stmt, "si", $novaObs, $idPedido);
+
+            if (!mysqli_stmt_execute($stmt)) {
+                throw new Exception("Erro ao atualizar o pedido.");
+            }
+            mysqli_stmt_close($stmt);
+
+            $descricaoDevolucao = "Condição de devolução: " . $condicao;
+            if ($observacao !== "") {
+                $descricaoDevolucao .= "\nObservações: " . $observacao;
+            }
+            if (!$voltaAoEstoque) {
+                $descricaoDevolucao .= "\nO estoque não foi reposto automaticamente devido à condição informada.";
+            }
+
+            registrarHistoricoPedido(
+                $conexao,
+                $idPedido,
+                'Pedido devolvido',
+                'Administrador',
+                $descricaoDevolucao
+            );
+
+            mysqli_commit($conexao);
+
+            header(
+                "Location: painel_devolverpedidos.php?sucesso=" .
+                ($voltaAoEstoque ? "devolvido" : "devolvido_sem_estoque")
+            );
+            exit;
+
+        } catch (Exception $e) {
+
+            mysqli_rollback($conexao);
+
+            $mensagem = "Não foi possível registrar a devolução. " . $e->getMessage();
+            $tipoMensagem = "erro";
+        }
+    }
+}
+
+
+/*
+ * PEDIDOS RETIRADOS QUE AINDA NÃO FORAM DEVOLVIDOS
+ */
 $sql = "
-SELECT 
+SELECT
     p.IDPEDIDO,
     p.STATUSPEDIDO,
     p.DATA_PREVIADEV,
@@ -19,10 +250,10 @@ FROM PEDIDO p
 INNER JOIN USUARIO u
 ON p.IDUSER = u.IDUSER
 
-INNER JOIN PEDIDO_COMP pc
+LEFT JOIN PEDIDO_COMP pc
 ON p.IDPEDIDO = pc.IDPEDIDO
 
-INNER JOIN COMPONENTE c
+LEFT JOIN COMPONENTE c
 ON pc.IDCOMP = c.IDCOMP
 
 WHERE p.STATUSPEDIDO = 'RETIRADO'
@@ -34,7 +265,6 @@ ORDER BY p.DATA_PREVIADEV ASC
 
 $result = mysqli_query($conexao, $sql);
 ?>
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -225,6 +455,58 @@ $result = mysqli_query($conexao, $sql);
     max-width:320px;
     height:auto;
 }
+
+    /* SUB NAV */
+    .subnav {
+        position: fixed;
+        top: 80px;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        padding: 10px 0;
+        background: #b7edea;
+        z-index: 999;
+    }
+
+    .subnav a {
+        background: #e5ffff;
+        color: #006d77;
+        text-decoration: none;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .subnav a:hover,
+    .subnav a.active {
+        background: #006d77;
+        color: white;
+    }
+
+    /* MENSAGENS */
+    .msg {
+        width: 90%;
+        max-width: 750px;
+        margin: 0 auto 18px auto;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .msg.sucesso { background: honeydew; border: 1px solid green; color: green; }
+    .msg.erro    { background: mistyrose; border: 1px solid red; color: red; }
+    .msg.aviso   { background: #fff3e6; border: 1px solid #b35a00; color: #8a4500; }
+
+    .nota-estoque {
+        font-size: 13px;
+        color: #666;
+        margin: 8px 0 4px 0;
+    }
 </style>
 </head>
 <body>
@@ -235,20 +517,31 @@ $result = mysqli_query($conexao, $sql);
         </div>
         <nav class="menu-superior">
             <a href="index_adm.php">Início</a>
-            <a href="painel_pedidos.php">Pedidos</a>
+            <a href="painel_pedidos.php" class="active">Pedidos</a>
             <a href="paineladm.html">Painel ADM</a>
             <a href="logout.php">Logout</a>
         </nav>
-  </header>
+    </header>
+
+<!-- SUB NAV -->
+<div class="subnav">
+    <a href="painel_avaliarpedidos.php">Avaliar Pedidos</a>
+    <a href="painel_historicopedidos.php">Histórico de Pedidos</a>
+    <a href="painel_devolverpedidos.php" class="active">Devolver Pedidos</a>
+</div>
 
 <div class="container">
  <h2>↩ Devolver Pedidos</h2>
 
+<?php if ($mensagem !== ""): ?>
+    <div class="msg <?= h($tipoMensagem) ?>"><?= h($mensagem) ?></div>
+<?php endif; ?>
+
 <div class="search-bar" style="display:flex; justify-content:center; margin-bottom:22px;">
-    <input 
-        type="text" 
+    <input
+        type="text"
         id="pesquisa"
-        placeholder="🔍 Pesquisar pedidos..." 
+        placeholder="🔍 Pesquisar pedidos..."
 
         style="
             width:90%;
@@ -264,83 +557,74 @@ $result = mysqli_query($conexao, $sql);
     />
 </div>
 
+<?php if (mysqli_num_rows($result) > 0): ?>
+
 <?php
+while ($pedido = mysqli_fetch_assoc($result)):
 
-if(mysqli_num_rows($result) > 0){
+    $dataPrevista = strtotime($pedido['DATA_PREVIADEV']);
+    $hoje = strtotime(date('Y-m-d'));
 
-while($pedido = mysqli_fetch_assoc($result)){
-
-$dataPrevista = strtotime($pedido['DATA_PREVIADEV']);
-$hoje = strtotime(date('Y-m-d'));
-
-$classePrazo = ($dataPrevista < $hoje) ? "atrasado" : "dentro";
-
-$statusTexto = ($dataPrevista < $hoje)
-? "🔴 Atrasado"
-: "🟢 Dentro do prazo";
+    $atrasado = ($dataPrevista && $dataPrevista < $hoje);
 ?>
 
-<div 
+<div
     class="pedido-card pedido-item"
-    id="pedido<?php echo $pedido['IDPEDIDO']; ?>"
-    onclick="mostrarForm('<?php echo $pedido['IDPEDIDO']; ?>')"
+    id="pedido<?= (int)$pedido['IDPEDIDO'] ?>"
+    onclick="mostrarForm('<?= (int)$pedido['IDPEDIDO'] ?>')"
 >
 
-    <div class="status-prazo <?php echo $classePrazo; ?>">
-        <?php echo $statusTexto; ?>
+    <div class="status-prazo <?= $atrasado ? 'atrasado' : 'dentro' ?>">
+        <?= $atrasado ? '🔴 Atrasado' : '🟢 Dentro do prazo' ?>
     </div>
 
     <p>
+        <span class="label">Pedido:</span>
+        #<?= (int)$pedido['IDPEDIDO'] ?>
+    </p>
+
+    <p>
         <span class="label">Usuário:</span>
-        <?php echo $pedido['NOME']; ?>
+        <?= h($pedido['NOME']) ?>
     </p>
 
     <p>
         <span class="label">Email:</span>
-        <?php echo $pedido['EMAIL']; ?>
+        <?= h($pedido['EMAIL']) ?>
     </p>
 
     <p>
         <span class="label">Telefone:</span>
-        <?php echo $pedido['TELEFONE']; ?>
+        <?= h($pedido['TELEFONE']) ?>
     </p>
 
     <p>
         <span class="label">Devolução prevista:</span>
-
-        <?php
-        echo date(
-            'd/m/Y',
-            strtotime($pedido['DATA_PREVIADEV'])
-        );
-        ?>
+        <?= dataBR($pedido['DATA_PREVIADEV']) ?>
     </p>
 
     <p>
         <span class="label">Componentes:</span>
-        <?php echo $pedido['COMPONENTES']; ?>
+        <?= h($pedido['COMPONENTES'] ?: '—') ?>
     </p>
 
     <p>
         <span class="label">Quantidades:</span>
-        <?php echo $pedido['QUANTIDADES']; ?>
+        <?= h($pedido['QUANTIDADES'] ?: '—') ?>
     </p>
 
 </div>
 
-<div 
+<div
     class="form-box"
-    id="form<?php echo $pedido['IDPEDIDO']; ?>"
+    id="form<?= (int)$pedido['IDPEDIDO'] ?>"
 ></div>
 
-<?php
-}
+<?php endwhile; ?>
 
-}else{
+<?php else: ?>
 
-echo "
-
-<div class='sem-pedidos'>
+<div class="sem-pedidos">
 
     <h3>🎉 Nenhuma devolução pendente</h3>
 
@@ -348,17 +632,12 @@ echo "
         Todos os pedidos já foram devolvidos.
     </p>
 
-    <img src='imagens/sem_pedidos.png'>
+    <img src="imagens/sem_pedidos.png" alt="Nenhuma devolução pendente">
 
 </div>
 
-";
-
-}
-?>
-<footer>
-Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware
-</footer>
+<?php endif; ?>
+<footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 
 <script>
@@ -373,42 +652,56 @@ function mostrarForm(id){
 
     formBox.innerHTML = `
 
-        <p style="
-            text-align:center;
-            font-size:18px;
-            font-weight:800;
-            color:#006d77;
-            margin-bottom:14px;
-        ">
-            Registrar devolução do pedido #${id}
-        </p>
-
-        <label class="label">
-            Condição de devolução:
-        </label>
-
-        <select id="cond${id}">
-            <option>Perfeito estado ✅</option>
-            <option>Pequenos danos ⚠</option>
-            <option>Danos graves ❗</option>
-            <option>Faltando itens ⛔</option>
-        </select>
-
-        <label class="label">
-            Observações:
-        </label>
-
-        <textarea 
-            id="obs${id}"
-            placeholder="Ex: veio sem caixa..."
-        ></textarea>
-
-        <button 
-            class="btn-confirmar"
-            onclick="confirmar(${id})"
+        <form
+            method="POST"
+            action="painel_devolverpedidos.php"
+            onsubmit="return confirm('Confirmar a devolução do pedido #${id}?');"
         >
-            ✅ Confirmar devolução
-        </button>
+
+            <input type="hidden" name="idpedido" value="${id}">
+
+            <p style="
+                text-align:center;
+                font-size:18px;
+                font-weight:800;
+                color:#006d77;
+                margin-bottom:14px;
+            ">
+                Registrar devolução do pedido #${id}
+            </p>
+
+            <label class="label" for="cond${id}">
+                Condição de devolução:
+            </label>
+
+            <select id="cond${id}" name="condicao">
+                <option value="Perfeito estado">Perfeito estado ✅</option>
+                <option value="Pequenos danos">Pequenos danos ⚠</option>
+                <option value="Danos graves">Danos graves ❗</option>
+                <option value="Faltando itens">Faltando itens ⛔</option>
+            </select>
+
+            <p class="nota-estoque">
+                Perfeito estado e pequenos danos: os itens voltam ao estoque.
+                Danos graves ou itens faltando: o estoque não é reposto
+                automaticamente.
+            </p>
+
+            <label class="label" for="obs${id}">
+                Observações:
+            </label>
+
+            <textarea
+                id="obs${id}"
+                name="observacao"
+                placeholder="Ex: veio sem caixa..."
+            ></textarea>
+
+            <button type="submit" class="btn-confirmar">
+                ✅ Confirmar devolução
+            </button>
+
+        </form>
 
     `;
 
@@ -418,15 +711,6 @@ function mostrarForm(id){
         behavior:'smooth',
         block:'center'
     });
-}
-
-function confirmar(id){
-
-    alert("Pedido devolvido com sucesso! 🎉✅");
-
-    document
-    .getElementById("form" + id)
-    .style.display = "none";
 }
 
 function filtrarPedidos(){
@@ -442,11 +726,16 @@ function filtrarPedidos(){
     pedidos.forEach(pedido => {
 
         let texto = pedido.innerText.toLowerCase();
+        let formBox = pedido.nextElementSibling;
 
         if(texto.includes(input)){
             pedido.style.display = "block";
         }else{
             pedido.style.display = "none";
+
+            if(formBox){
+                formBox.style.display = "none";
+            }
         }
 
     });
