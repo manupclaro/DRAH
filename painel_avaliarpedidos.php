@@ -1,8 +1,64 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
+    header("Location: login.php");
+    exit();
+}
+
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: index_padrao.php");
+    exit();
+}
+
 require_once __DIR__ . "/config.php";
 
+// Escapa o texto antes de mostrar na tela
+if (!function_exists('h')) {
+    function h($valor) {
+        return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+// Formata datas como DD/MM/AAAA (ou "—" quando estiver vazia)
+if (!function_exists('dataBR')) {
+    function dataBR($data) {
+        if (empty($data) || strpos((string)$data, '0000-00-00') === 0) {
+            return "—";
+        }
+        return date('d/m/Y', strtotime($data));
+    }
+}
+
+/*
+ * MENSAGENS (vindas da tela de análise)
+ */
+$mensagem = "";
+$tipoMensagem = "";
+
+switch ($_GET["sucesso"] ?? "") {
+
+    case "recusado":
+        $mensagem = "Pedido recusado. Ele foi para o Histórico de Pedidos.";
+        $tipoMensagem = "sucesso";
+        break;
+
+    case "alteracao":
+        $mensagem = "Solicitação enviada! O pedido ficará aguardando a resposta do usuário em “Meus Pedidos”.";
+        $tipoMensagem = "sucesso";
+        break;
+}
+
+
+/*
+ * PEDIDOS QUE AINDA PRECISAM SER ANALISADOS
+ * (LEFT JOIN: o pedido aparece mesmo que não tenha itens gravados)
+ */
 $sql = "
-SELECT 
+SELECT
     p.IDPEDIDO,
     p.STATUSPEDIDO,
     p.DATA_RETIRADA,
@@ -18,13 +74,13 @@ FROM PEDIDO p
 INNER JOIN USUARIO u
 ON p.IDUSER = u.IDUSER
 
-INNER JOIN PEDIDO_COMP pc
+LEFT JOIN PEDIDO_COMP pc
 ON p.IDPEDIDO = pc.IDPEDIDO
 
-INNER JOIN COMPONENTE c
+LEFT JOIN COMPONENTE c
 ON pc.IDCOMP = c.IDCOMP
 
-WHERE p.STATUSPEDIDO = 'PENDENTE'
+WHERE p.STATUSPEDIDO IN ('Pendente', 'Pedido em Análise')
 
 GROUP BY p.IDPEDIDO
 
@@ -220,54 +276,106 @@ $result = mysqli_query($conexao, $sql);
     height:auto;
     opacity:0.95;
 }
+
+    /* SUB NAV */
+    .subnav {
+        position: fixed;
+        top: 80px;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        padding: 10px 0;
+        background: #b7edea;
+        z-index: 999;
+    }
+
+    .subnav a {
+        background: #e5ffff;
+        color: #006d77;
+        text-decoration: none;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .subnav a:hover,
+    .subnav a.active {
+        background: #006d77;
+        color: white;
+    }
+
+    /* MENSAGENS */
+    .msg {
+        width: 90%;
+        max-width: 750px;
+        margin: 0 auto 18px auto;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .msg.sucesso { background: honeydew; border: 1px solid green; color: green; }
+    .msg.erro    { background: mistyrose; border: 1px solid red; color: red; }
+    .msg.aviso   { background: #fff3e6; border: 1px solid #b35a00; color: #8a4500; }
 </style>
 </head>
 <body>
-    <!-- HEADER -->
+<!-- HEADER -->
     <header>
         <div class="logo">
         <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
         </div>
         <nav class="menu-superior">
             <a href="index_adm.php">Início</a>
-            <a href="painel_pedidos.php">Pedidos</a>
+            <a href="painel_pedidos.php" class="active">Pedidos</a>
             <a href="paineladm.html">Painel ADM</a>
             <a href="logout.php">Logout</a>
         </nav>
     </header>
 
+<!-- SUB NAV -->
+<div class="subnav">
+    <a href="painel_avaliarpedidos.php" class="active">Avaliar Pedidos</a>
+    <a href="painel_historicopedidos.php">Histórico de Pedidos</a>
+    <a href="painel_devolverpedidos.php">Devolver Pedidos</a>
+</div>
+
 <!-- LISTAGEM -->
 <div class="container">
    <h2>⚠️ Pedidos Pendentes para Análise</h2>
 
-<?php
-if(mysqli_num_rows($result) > 0){
+<?php if ($mensagem !== ""): ?>
+    <div class="msg <?= h($tipoMensagem) ?>"><?= h($mensagem) ?></div>
+<?php endif; ?>
 
-    while($pedido = mysqli_fetch_assoc($result)){
-?>
+<?php if (mysqli_num_rows($result) > 0): ?>
+
+<?php while ($pedido = mysqli_fetch_assoc($result)): ?>
 
 <div class="pedido">
-
-    <!-- FOTO PADRÃO -->
-   
 
     <div class="info">
 
         <span class="nome">
-            <?php echo $pedido['NOME']; ?>
+            <?= h($pedido['NOME']) ?>
         </span>
 
         <span class="contato">
-            📧 <?php echo $pedido['EMAIL']; ?>
+            📧 <?= h($pedido['EMAIL']) ?>
         </span>
 
         <span class="contato">
-            📱 <?php echo $pedido['TELEFONE']; ?>
+            📱 <?= h($pedido['TELEFONE']) ?>
         </span>
 
-        <button 
+        <button
             class="btn"
-            onclick="location.href='painel_analisepedido.php?id=<?php echo $pedido['IDPEDIDO']; ?>'">
+            onclick="location.href='painel_analisepedido.php?id=<?= (int)$pedido['IDPEDIDO'] ?>'">
             Analisar
         </button>
 
@@ -276,33 +384,29 @@ if(mysqli_num_rows($result) > 0){
     <div class="extra">
 
         <p>
+            <span class="label">Pedido:</span>
+            #<?= (int)$pedido['IDPEDIDO'] ?>
+        </p>
+
+        <p>
             <span class="label">Componentes:</span>
-            <?php echo $pedido['COMPONENTES']; ?>
+            <?= h($pedido['COMPONENTES'] ?: '—') ?>
         </p>
 
         <p>
             <span class="label">Retirada:</span>
-
-            <?php
-            if($pedido['DATA_RETIRADA']){
-                echo date('d/m/Y', strtotime($pedido['DATA_RETIRADA']));
-            } else {
-                echo "Não definida";
-            }
-            ?>
+            <?= $pedido['DATA_RETIRADA'] ? dataBR($pedido['DATA_RETIRADA']) : "Não definida" ?>
         </p>
 
     </div>
 
 </div>
 
-<?php
-    }
+<?php endwhile; ?>
 
-} else {
+<?php else: ?>
 
-    echo "
-<div class='sem-pedidos'>
+<div class="sem-pedidos">
 
     <h3>Nenhum pedido pendente</h3>
 
@@ -310,12 +414,11 @@ if(mysqli_num_rows($result) > 0){
         Todos os pedidos já foram analisados no momento.
     </p>
 
-    <img src='imagens/sem_pedidos.png' alt='Nenhum pedido'>
+    <img src="imagens/sem_pedidos.png" alt=" Nenhum pedido">
 
 </div>
-";
-}
-?>
+
+<?php endif; ?>
 <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 </body>

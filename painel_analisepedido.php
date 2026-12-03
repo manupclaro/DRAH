@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/historico_pedido_funcoes.php";
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -126,6 +127,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     mysqli_begin_transaction($conexao);
 
                     try {
+
+                        // Se ainda não havia histórico, salva o estado anterior à aprovação.
+                        garantirHistoricoInicialPedido($conexao, $idPedido);
 
                         /*
                          * Busca novamente os componentes.
@@ -267,6 +271,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                         mysqli_stmt_close($stmtStatus);
 
+                        registrarHistoricoPedido(
+                            $conexao,
+                            $idPedido,
+                            'Pedido aprovado',
+                            'Administrador',
+                            'O administrador aprovou o pedido e realizou a baixa do estoque.'
+                        );
+
                         mysqli_commit($conexao);
 
                         /*
@@ -302,46 +314,47 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     elseif ($acao === "rejeitar") {
 
-        $novoStatus = "Pedido Recusado";
+        mysqli_begin_transaction($conexao);
 
-        $sql = "
-            UPDATE PEDIDO
-            SET STATUSPEDIDO = ?
-            WHERE IDPEDIDO = ?
-        ";
+        try {
+            garantirHistoricoInicialPedido($conexao, $idPedido);
 
-        $stmt = mysqli_prepare($conexao, $sql);
+            $novoStatus = "Pedido Recusado";
+            $sql = "UPDATE PEDIDO SET STATUSPEDIDO = ? WHERE IDPEDIDO = ?";
+            $stmt = mysqli_prepare($conexao, $sql);
+            mysqli_stmt_bind_param($stmt, "si", $novoStatus, $idPedido);
 
-        mysqli_stmt_bind_param(
-            $stmt,
-            "si",
-            $novoStatus,
-            $idPedido
-        );
-
-        if (mysqli_stmt_execute($stmt)) {
-
+            if (!mysqli_stmt_execute($stmt)) {
+                throw new Exception("Erro ao recusar o pedido.");
+            }
             mysqli_stmt_close($stmt);
+
+            registrarHistoricoPedido(
+                $conexao,
+                $idPedido,
+                'Pedido recusado',
+                'Administrador',
+                'O administrador recusou o pedido.'
+            );
+
+            mysqli_commit($conexao);
 
             header(
                 "Location: painel_analisepedido.php?id=" .
                 $idPedido .
                 "&sucesso=recusado"
             );
-
             exit;
 
-        } else {
-
-            $mensagem = "Erro ao recusar o pedido.";
+        } catch (Throwable $e) {
+            mysqli_rollback($conexao);
+            $mensagem = "Erro ao recusar o pedido. " . $e->getMessage();
             $tipoMensagem = "erro";
-
-            mysqli_stmt_close($stmt);
         }
     }
 
 
-    /* -----------------------------------------------------
+        /* -----------------------------------------------------
        SOLICITAR ALTERAÇÃO
        ----------------------------------------------------- */
 
@@ -350,105 +363,67 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $alteracao = trim($_POST["alteracao"] ?? "");
 
         if ($alteracao === "") {
-
-            $mensagem =
-                "Digite o que precisa ser alterado no pedido.";
-
+            $mensagem = "Digite o que precisa ser alterado no pedido.";
             $tipoMensagem = "erro";
-
         } else {
+            mysqli_begin_transaction($conexao);
 
-            /*
-             * Recupera as observações atuais para não apagar
-             * informações que já estavam no pedido.
-             */
-            $sqlBusca = "
-                SELECT OBSERVACOES
-                FROM PEDIDO
-                WHERE IDPEDIDO = ?
-            ";
+            try {
+                // Salva o pedido como estava antes da solicitação do administrador.
+                garantirHistoricoInicialPedido($conexao, $idPedido);
 
-            $stmtBusca = mysqli_prepare(
-                $conexao,
-                $sqlBusca
-            );
+                $sqlBusca = "SELECT OBSERVACOES FROM PEDIDO WHERE IDPEDIDO = ?";
+                $stmtBusca = mysqli_prepare($conexao, $sqlBusca);
+                mysqli_stmt_bind_param($stmtBusca, "i", $idPedido);
+                if (!mysqli_stmt_execute($stmtBusca)) {
+                    throw new Exception("Não foi possível consultar as observações do pedido.");
+                }
+                $resultadoBusca = mysqli_stmt_get_result($stmtBusca);
+                $dadosPedido = mysqli_fetch_assoc($resultadoBusca);
+                mysqli_stmt_close($stmtBusca);
 
-            mysqli_stmt_bind_param(
-                $stmtBusca,
-                "i",
-                $idPedido
-            );
+                if (!$dadosPedido) {
+                    throw new Exception("Pedido não encontrado.");
+                }
 
-            mysqli_stmt_execute($stmtBusca);
+                $observacoesAntigas = $dadosPedido["OBSERVACOES"] ?? "";
+                $novaObservacao = $observacoesAntigas;
+                if ($novaObservacao !== "") {
+                    $novaObservacao .= "\n\n";
+                }
+                $novaObservacao .= "[SOLICITAÇÃO DE ALTERAÇÃO DO ADMINISTRADOR]\n" . $alteracao;
 
-            $resultadoBusca =
-                mysqli_stmt_get_result($stmtBusca);
+                $novoStatus = "Pedido em Alteração";
+                $sql = "UPDATE PEDIDO SET STATUSPEDIDO = ?, OBSERVACOES = ? WHERE IDPEDIDO = ?";
+                $stmt = mysqli_prepare($conexao, $sql);
+                mysqli_stmt_bind_param($stmt, "ssi", $novoStatus, $novaObservacao, $idPedido);
 
-            $dadosPedido =
-                mysqli_fetch_assoc($resultadoBusca);
-
-            mysqli_stmt_close($stmtBusca);
-
-            $observacoesAntigas =
-                $dadosPedido["OBSERVACOES"] ?? "";
-
-            /*
-             * Monta a nova observação.
-             */
-            $novaObservacao =
-                $observacoesAntigas;
-
-            if ($novaObservacao !== "") {
-                $novaObservacao .= "\n\n";
-            }
-
-            $novaObservacao .=
-                "[SOLICITAÇÃO DE ALTERAÇÃO DO ADMINISTRADOR]\n" .
-                $alteracao;
-
-            $novoStatus = "Pedido em Alteração";
-
-            $sql = "
-                UPDATE PEDIDO
-                SET
-                    STATUSPEDIDO = ?,
-                    OBSERVACOES = ?
-                WHERE IDPEDIDO = ?
-            ";
-
-            $stmt = mysqli_prepare(
-                $conexao,
-                $sql
-            );
-
-            mysqli_stmt_bind_param(
-                $stmt,
-                "ssi",
-                $novoStatus,
-                $novaObservacao,
-                $idPedido
-            );
-
-            if (mysqli_stmt_execute($stmt)) {
-
+                if (!mysqli_stmt_execute($stmt)) {
+                    throw new Exception("Erro ao solicitar alteração.");
+                }
                 mysqli_stmt_close($stmt);
+
+                registrarHistoricoPedido(
+                    $conexao,
+                    $idPedido,
+                    'Solicitação de alteração',
+                    'Administrador',
+                    $alteracao
+                );
+
+                mysqli_commit($conexao);
 
                 header(
                     "Location: painel_analisepedido.php?id=" .
                     $idPedido .
                     "&sucesso=alteracao"
                 );
-
                 exit;
 
-            } else {
-
-                $mensagem =
-                    "Erro ao solicitar alteração.";
-
+            } catch (Throwable $e) {
+                mysqli_rollback($conexao);
+                $mensagem = "Erro ao solicitar alteração. " . $e->getMessage();
                 $tipoMensagem = "erro";
-
-                mysqli_stmt_close($stmt);
             }
         }
     }
@@ -975,7 +950,7 @@ if ($status === "Pedido Aprovado") {
 
     <!-- BOTÕES -->
 
-    <?php if ($status === "Pendente"): ?>
+    <?php if (in_array($status, ["Pendente", "Pedido em Análise"], true)): ?>
 
         <div class="botoes">
 
