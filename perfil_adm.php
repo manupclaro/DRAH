@@ -122,7 +122,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Perfil | DRAH</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
+    .campo-senha {
+  position: relative;
+  width: 100%;
+}
+
+.campo-senha input {
+  width: 100%;
+  padding-right: 45px;
+}
+
+.ver-senha {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #00171A;
+  width: 20px;
+  text-align: center;
+}
+
+.ver-senha:hover {
+  color: #003F47;
+}
     * {
       margin: 0;
       padding: 0;
@@ -184,11 +209,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         background: #006d77;
     }
 
-    .menu-superior a.active {
-        background: white;
-        color: #006d77;
-    }
-
     /* CARD CENTRAL DO PERFIL */
     .wrap {
       max-width: 720px;
@@ -200,6 +220,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       background: white;
       border-radius: 16px;
       border: 2px solid #006d77;
+      box-shadow: 0 8px 24px rgba(0, 109, 119, 0.25);
       overflow: hidden;
     }
 
@@ -350,7 +371,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <a href="perfil_adm.php" class="active">Perfil</a> 
             <a href="pedidos_adm.php">Meus Pedidos</a> 
             <a href="carrinho_adm.php">Carrinho</a> 
-            <a href="paineladm.html">Painel ADM</a> 
+            <a href="paineladm.php">Painel ADM</a> 
             <a href="logout.php">Logout</a>  
         </nav>
     </header>
@@ -409,17 +430,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
           <div class="grid-2">
             <div>
               <label for="currentPassword">Senha atual (necessária para alterar a senha)</label>
-              <input id="currentPassword" name="currentPassword" type="password" placeholder="Digite sua senha atual" autocomplete="current-password">
+              <div class="campo-senha">
+                <input id="currentPassword" name="currentPassword" type="password" placeholder="Digite sua senha atual" autocomplete="current-password">
+                <i class="fa-solid fa-eye ver-senha" onclick="mostrarSenha('currentPassword', this)"></i>
+              </div>
             </div>
             <div>
               <label for="password">Nova senha</label>
-              <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="new-password">
+              <div class="campo-senha">
+                <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="new-password">
+                <i class="fa-solid fa-eye ver-senha" onclick="mostrarSenha('password', this)"></i>
+              </div>
             </div>
           </div>
 
           <div>
             <label for="confirmPassword">Confirmar nova senha</label>
-            <input id="confirmPassword" name="confirmPassword" type="password" placeholder="••••••••" autocomplete="new-password">
+            <div class="campo-senha">
+              <input id="confirmPassword" name="confirmPassword" type="password" placeholder="••••••••" autocomplete="new-password">
+              <i class="fa-solid fa-eye ver-senha" onclick="mostrarSenha('confirmPassword', this)"></i>
+            </div>
             <small style="display:block; margin-top:6px; color:#555; font-size:12px;">
               A nova senha deve ter no mínimo 6 caracteres, incluindo uma letra maiúscula, uma letra minúscula e um número.
             </small>
@@ -451,7 +481,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     phone.addEventListener('input', () => {
       phone.value = mascaraTelefone(phone.value);
-    });
+ });
+      function mostrarSenha(id, icone) {
+      const campo = document.getElementById(id);
+
+      if (campo.type === "password") {
+        campo.type = "text";
+        icone.classList.replace("fa-eye", "fa-eye-slash");
+      } else {
+        campo.type = "password";
+        icone.classList.replace("fa-eye-slash", "fa-eye");
+      }
+    }
+   ;
   </script>
 </body>
 </html>

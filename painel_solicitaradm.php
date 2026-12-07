@@ -1,5 +1,26 @@
 <?php
+session_start();
+
+if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
+    header("Location: login.php");
+    exit();
+}
+
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: index_padrao.php");
+    exit();
+}
+
 require_once __DIR__ . "/config.php";
+
+// Administradores = usuários com TIPOUSUA = 1 (mesmo critério do login.php)
+$sql = "SELECT NOME, CPF, EMAIL, TELEFONE
+        FROM USUARIO
+        WHERE TIPOUSUA = 1
+        ORDER BY NOME";
+
+$resultado = $conexao->query($sql);
 ?>
 <!DOCTYPE html>
 
@@ -213,6 +234,7 @@ require_once __DIR__ . "/config.php";
   }
 </style>
 </head>
+<body>
 <!-- HEADER -->
     <header>
         <div class="logo">

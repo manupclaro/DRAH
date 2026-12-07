@@ -1,17 +1,17 @@
 $mail->SMTPAuth   = true;
 
 
-        $mail->Username   = 'drah.support4@gmail.com'; 
-        $mail->Username   = 'drah.support@gmail.com'; 
-$mail->Password   = 'pusx bdks byam awce'; 
+        $mail->Username   = 'suporte.drah@gmail.com'; 
+        $mail->Username   = 'suporte.drah@gmail.com'; 
+$mail->Password   = 'Suporte.DRAH02'; 
 
 $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
 $mail->Port       = 587;
 $mail->CharSet    = 'UTF-8';
 
 
-        $mail->setFrom('drah.support4@gmail.com', 'DRAH');
-        $mail->setFrom('drah.support@gmail.com', 'DRAH');
+        $mail->setFrom('suporte.drah@gmail.com', 'DRAH');
+        $mail->setFrom('suporte.drah@gmail.com', 'DRAH');
 $mail->addAddress($destinatario);
 
 
@@ -31,6 +31,6 @@ $mail->Body = '
                
                <footer style="font-size: 12px; color: #888;">
                     <p><strong>Laboratório de Hardware</strong><br>Sistema de Devolução e Reserva de Aparelhos de Hardware</p>
-                   <p>Contato: drah.support@gmail.com</p>
+                   <p>Contato: suporte.drah@gmail.com</p>
                </footer>
            </div>

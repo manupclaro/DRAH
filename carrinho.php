@@ -1,7 +1,6 @@
 <?php
 session_start();
 require_once __DIR__ . "/config.php";
-if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 
 $idUser = $_SESSION['iduser'];
 
@@ -237,34 +236,7 @@ $result = $stmt->get_result();
     margin-left: 10px;
 }
 
-.tag-desativado {
-    display: inline-block;
-    background: #f8d7da;
-    color: #721c24;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 4px 10px;
-    border-radius: 15px;
-    margin-left: 8px;
-    vertical-align: middle;
-}
 
-
-
-/* ESTOQUE QUASE ACABANDO */
-.tag-estoque-baixo {
-    display: inline-block;
-    background: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffc107;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 3px 10px;
-    border-radius: 15px;
-    margin-left: 8px;
-    vertical-align: middle;
-}
-.estoque-baixo { color: #b45309; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -299,10 +271,7 @@ $result = $stmt->get_result();
             <!-- GRID DE PRODUTOS -->
             <form action="novopedido.php" method="POST" id="pedidoForm" onsubmit="return validarSelecao()">
                 <div class="products-grid">
-                    <?php while($componente = $result->fetch_assoc()) {
-                        $desativado = (($componente['STATUS'] ?? 'ATIVO') === 'DESATIVADO');
-                        $bloqueado  = $desativado || $componente['QUANTIDADE'] <= 0;
-                    ?>
+                    <?php while($componente = $result->fetch_assoc()) { ?>
 
                     <div class="product-card horizontal-card" data-id="<?= $componente['IDCOMP'] ?>">
                        <input 
@@ -312,7 +281,7 @@ $result = $stmt->get_result();
     value="<?= $componente['IDCARRINHO'] ?>" 
     form="pedidoForm"
     onchange="toggleSelection(this)"
-    <?= $bloqueado ? 'disabled' : '' ?>
+    <?= $componente['QUANTIDADE'] <= 0 ? 'disabled' : '' ?>
 >
 
                         <div class="product-image-horizontal">
@@ -321,11 +290,7 @@ $result = $stmt->get_result();
 
                         <div class="product-content-horizontal">
                             <span class="product-category"><?= $componente['CATEGORIA'] ?></span>
-                            <div class="product-title"><?= $componente['NOME'] ?>
-                                <?php if ($desativado) { ?>
-                                    <span class="tag-desativado">● DESATIVADO</span>
-                                <?php } ?>
-                            </div>
+                            <div class="product-title"><?= $componente['NOME'] ?></div>
                             <div class="product-description"><?= $componente['DESCRICAO'] ?></div>
                             <div class="estoque">
     Estoque:
@@ -335,9 +300,6 @@ $result = $stmt->get_result();
 
     <?php if ($componente['QUANTIDADE'] <= 0) { ?>
         <span class="indisponivel">Sem estoque</span>
-    <?php } ?>
-    <?php if ($componente['QUANTIDADE'] > 0 && $componente['QUANTIDADE'] <= ESTOQUE_BAIXO) { ?>
-        <span class="tag-estoque-baixo">⚠ Quase acabando</span>
     <?php } ?>
 </div>
 

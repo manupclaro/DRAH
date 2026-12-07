@@ -1,5 +1,133 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/historico_pedido_funcoes.php";
+
+$mensagemPainel = $_SESSION['msg_painel_pedidos'] ?? '';
+unset($_SESSION['msg_painel_pedidos']);
+
+/*
+ * CANCELAR PEDIDO APROVADO
+ * O status "Pedido Aprovado" aparece no painel como "A preparar para retirada".
+ */
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["acao"] ?? '') === "cancelar") {
+    $idPedido = (int)($_POST["idpedido"] ?? 0);
+    $motivo = trim($_POST["motivo"] ?? '');
+    $transacaoIniciada = false;
+
+    try {
+        if ($idPedido <= 0) {
+            throw new Exception("Pedido inválido para cancelamento.");
+        }
+        if ($motivo === '') {
+            throw new Exception("Informe o motivo do cancelamento.");
+        }
+
+        mysqli_begin_transaction($conexao);
+        $transacaoIniciada = true;
+
+        // Bloqueia o pedido durante a operação para impedir cancelamento ou baixa duplicada.
+        $stmtPedido = mysqli_prepare($conexao,
+            "SELECT STATUSPEDIDO, OBSERVACOES FROM PEDIDO WHERE IDPEDIDO = ? FOR UPDATE");
+        if (!$stmtPedido) {
+            throw new Exception("Não foi possível consultar o pedido.");
+        }
+        mysqli_stmt_bind_param($stmtPedido, "i", $idPedido);
+        if (!mysqli_stmt_execute($stmtPedido)) {
+            throw new Exception("Não foi possível consultar o pedido.");
+        }
+        $resultadoPedido = mysqli_stmt_get_result($stmtPedido);
+        $pedidoAtual = mysqli_fetch_assoc($resultadoPedido);
+        mysqli_stmt_close($stmtPedido);
+
+        $statusAtual = mb_strtolower(trim((string)($pedidoAtual['STATUSPEDIDO'] ?? '')), 'UTF-8');
+        if (!$pedidoAtual || $statusAtual !== 'pedido aprovado') {
+            throw new Exception("Este pedido não está mais na etapa de preparação para retirada.");
+        }
+
+        // Guarda a situação anterior antes de registrar o cancelamento.
+        garantirHistoricoInicialPedido($conexao, $idPedido);
+
+        // O motivo fica em OBSERVACOES, que já existe na tabela PEDIDO.
+        $observacoesAntigas = trim((string)($pedidoAtual['OBSERVACOES'] ?? ''));
+        $motivoHistorico = mb_substr('Cancelado pelo administrador: ' . $motivo, 0, 255);
+        $registroCancelamento = '[CANCELAMENTO PELO ADMINISTRADOR - ' . date('d/m/Y H:i') . "]\n" . $motivoHistorico;
+        $observacoesAtualizadas = ($observacoesAntigas !== '')
+            ? $observacoesAntigas . "\n\n" . $registroCancelamento
+            : $registroCancelamento;
+
+        $stmtAtualizar = mysqli_prepare($conexao,
+            "UPDATE PEDIDO
+             SET STATUSPEDIDO = 'CANCELADO', OBSERVACOES = ?
+             WHERE IDPEDIDO = ? AND STATUSPEDIDO = 'Pedido Aprovado'");
+        if (!$stmtAtualizar) {
+            throw new Exception("Não foi possível preparar o cancelamento do pedido.");
+        }
+        mysqli_stmt_bind_param($stmtAtualizar, "si", $observacoesAtualizadas, $idPedido);
+        if (!mysqli_stmt_execute($stmtAtualizar) || mysqli_stmt_affected_rows($stmtAtualizar) !== 1) {
+            mysqli_stmt_close($stmtAtualizar);
+            throw new Exception("O pedido já foi alterado e não pôde ser cancelado.");
+        }
+        mysqli_stmt_close($stmtAtualizar);
+
+        // O pedido aprovado já teve o estoque baixado: devolve as quantidades.
+        $stmtEstoque = mysqli_prepare($conexao,
+            "UPDATE COMPONENTE c
+             INNER JOIN PEDIDO_COMP pc ON pc.IDCOMP = c.IDCOMP
+             SET c.QUANTIDADE = c.QUANTIDADE + pc.QUANTIDADE
+             WHERE pc.IDPEDIDO = ?");
+        if (!$stmtEstoque) {
+            throw new Exception("Não foi possível preparar a devolução dos itens ao estoque.");
+        }
+        mysqli_stmt_bind_param($stmtEstoque, "i", $idPedido);
+        if (!mysqli_stmt_execute($stmtEstoque)) {
+            throw new Exception("Não foi possível devolver os itens ao estoque.");
+        }
+        mysqli_stmt_close($stmtEstoque);
+
+        // Registra a entrada no histórico de componentes.
+        $stmtHistoricoEstoque = mysqli_prepare($conexao,
+            "INSERT INTO HISTORICO_COMPONENTE (IDCOMP, TIPO, QUANTIDADE, JUSTIFICATIVA)
+             SELECT pc.IDCOMP, 'ENTRADA', pc.QUANTIDADE,
+                    CONCAT('Entrada referente ao cancelamento do pedido #', pc.IDPEDIDO)
+             FROM PEDIDO_COMP pc
+             WHERE pc.IDPEDIDO = ?");
+        if (!$stmtHistoricoEstoque) {
+            throw new Exception("Não foi possível preparar o registro de entrada no estoque.");
+        }
+        mysqli_stmt_bind_param($stmtHistoricoEstoque, "i", $idPedido);
+        if (!mysqli_stmt_execute($stmtHistoricoEstoque)) {
+            throw new Exception("Não foi possível registrar a entrada no histórico de componentes.");
+        }
+        mysqli_stmt_close($stmtHistoricoEstoque);
+
+        // Salva o evento com o estado CANCELADO na linha do tempo de pedidos.
+        registrarHistoricoPedido(
+            $conexao,
+            $idPedido,
+            'Pedido cancelado',
+            'Administrador',
+            $motivoHistorico
+        );
+
+        mysqli_commit($conexao);
+        $transacaoIniciada = false;
+        $_SESSION['msg_painel_pedidos'] = 'Pedido cancelado com sucesso. O cancelamento foi registrado no histórico.';
+
+    } catch (Throwable $e) {
+        if ($transacaoIniciada) {
+            mysqli_rollback($conexao);
+        }
+        error_log('Erro ao cancelar pedido #' . $idPedido . ' no painel administrativo: ' . $e->getMessage());
+        $_SESSION['msg_painel_pedidos'] = 'Não foi possível cancelar o pedido: ' . $e->getMessage();
+    }
+
+    header("Location: painel_pedidos.php");
+    exit;
+}
 
 /*
  * ALTERAÇÃO DE STATUS
@@ -56,66 +184,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             mysqli_stmt_execute($stmt);
         }
 
-        /*
-         * PEDIDO APROVADO -> CANCELADO (devolve o estoque)
-         */
-        elseif ($acao == "cancelar" && $statusAtual == "Pedido Aprovado") {
-
-            $motivo = trim($_POST["motivo"] ?? "");
-
-            if ($motivo !== "") {
-
-                mysqli_begin_transaction($conexao);
-
-                try {
-
-                    // 1) Cancela só se AINDA estiver aprovado (evita devolver estoque 2x)
-                    $stmt = mysqli_prepare($conexao, "
-                        UPDATE PEDIDO
-                        SET STATUSPEDIDO = 'CANCELADO',
-                            MOTIVO_CANCELAMENTO = ?,
-                            DATA_CANCELAMENTO = NOW()
-                        WHERE IDPEDIDO = ?
-                          AND STATUSPEDIDO = 'Pedido Aprovado'
-                    ");
-                    mysqli_stmt_bind_param($stmt, "si", $motivo, $idPedido);
-                    mysqli_stmt_execute($stmt);
-
-                    if (mysqli_stmt_affected_rows($stmt) !== 1) {
-                        throw new Exception("Pedido já foi alterado.");
-                    }
-                    mysqli_stmt_close($stmt);
-
-                    // 2) Devolve os componentes ao estoque
-                    $stmt = mysqli_prepare($conexao, "
-                        UPDATE COMPONENTE c
-                        INNER JOIN PEDIDO_COMP pc ON pc.IDCOMP = c.IDCOMP
-                        SET c.QUANTIDADE = c.QUANTIDADE + pc.QUANTIDADE
-                        WHERE pc.IDPEDIDO = ?
-                    ");
-                    mysqli_stmt_bind_param($stmt, "i", $idPedido);
-                    mysqli_stmt_execute($stmt);
-                    mysqli_stmt_close($stmt);
-
-                    // 3) Registra a ENTRADA no histórico de componentes
-                    $stmt = mysqli_prepare($conexao, "
-                        INSERT INTO HISTORICO_COMPONENTE (IDCOMP, TIPO, QUANTIDADE, JUSTIFICATIVA)
-                        SELECT pc.IDCOMP, 'ENTRADA', pc.QUANTIDADE,
-                               CONCAT('Entrada referente ao cancelamento do pedido #', pc.IDPEDIDO)
-                        FROM PEDIDO_COMP pc
-                        WHERE pc.IDPEDIDO = ?
-                    ");
-                    mysqli_stmt_bind_param($stmt, "i", $idPedido);
-                    mysqli_stmt_execute($stmt);
-                    mysqli_stmt_close($stmt);
-
-                    mysqli_commit($conexao);
-
-                } catch (Throwable $e) {
-                    mysqli_rollback($conexao);
-                }
-            }
-        }
     }
 
     // Volta para a própria página depois da alteração
@@ -428,6 +496,12 @@ $result = mysqli_query($conexao, $sql);
 <!-- CONTEÚDO -->
 <div class="container">
    <h2> Pedidos em andamento</h2>
+
+   <?php if ($mensagemPainel !== ''): ?>
+       <div style="width:90%; max-width:700px; margin:0 auto 18px; padding:12px 16px; border-radius:10px; background:#fff; border-left:5px solid #006d77; color:#333;">
+           <?= htmlspecialchars($mensagemPainel, ENT_QUOTES, 'UTF-8') ?>
+       </div>
+   <?php endif; ?>
 
 <?php
 while($pedido = mysqli_fetch_assoc($result)){
