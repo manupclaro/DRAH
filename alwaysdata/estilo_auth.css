@@ -1,0 +1,144 @@
+* { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, sans-serif;
+      background: #fff2e5;
+      color: #333;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 28px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(117, 31, 0, .22);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .logo img {
+      height: 78px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    h1 {
+      font-size: 24px;
+      text-align: center;
+      margin: 0 0 12px;
+    }
+
+    .intro {
+      line-height: 1.5;
+      text-align: center;
+      color: #555;
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border: 2px solid #ffb084;
+      border-radius: 8px;
+      font-size: 16px;
+      margin-bottom: 14px;
+      background: #fffaf6;
+      color: #333;
+    }
+
+    input:focus {
+      border-color: #ff7f50;
+      outline: none;
+      background: #fff;
+    }
+
+    .dica {
+      display: block;
+      margin: -5px 0 14px;
+      color: #666;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 8px;
+      background: #ff7f50;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    button:hover { background: #ed5721; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #8a3514; outline-offset: 3px; }
+
+    .notice {
+      display: none;
+      margin-top: 16px;
+      padding: 13px;
+      border-radius: 8px;
+      background: #fff5d8;
+      border: 1px solid #e5c46a;
+      color: #6c5310;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .back {
+      text-align: center;
+      margin-top: 20px;
+      line-height: 1.8;
+    }
+
+    .back a {
+      color: #c94c1b;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .back a:hover { text-decoration: underline; }
+
+    footer {
+      font-size: 12px;
+      text-align: center;
+      color: #666;
+      line-height: 1.4;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 420px) {
+      .container { padding: 26px 20px; }
+      h1 { font-size: 22px; }
+    }
+  
+    .icone { width: 68px; height: 68px; margin: 0 auto 18px; border-radius: 50%; background: #fff0e7; display: flex; align-items: center; justify-content: center; color: #ed6b37; font-size: 32px; }
+    .email { font-weight: bold; text-align: center; overflow-wrap: anywhere; }
+    .codigo { display: flex; justify-content: center; gap: 8px; margin: 22px 0; }
+    .codigo input { width: 44px; height: 52px; padding: 0; margin: 0; text-align: center; font-size: 22px; }
+    .erro { margin-bottom: 14px; padding: 12px; border-radius: 8px; background: #ffe5e5; border: 1px solid #ff4d4d; color: #b30000; font-size: 14px; line-height: 1.45; }
+    .ok { margin-bottom: 14px; padding: 12px; border-radius: 8px; background: #eaf7ee; color: #205b30; font-size: 14px; line-height: 1.45; }
+    .reenviar { text-align: center; margin-top: 18px; }
+    .reenviar button { display: inline; width: auto; padding: 0; background: none; color: #c94c1b; font-size: 15px; text-decoration: underline; }
+    .reenviar button:hover { background: none; }
