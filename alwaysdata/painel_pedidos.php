@@ -283,7 +283,7 @@ $result = mysqli_query($conexao, $sql);
         display: flex;
         align-items: center;
         gap: 15px;
-    }  
+    }
 
     .logo img {
         height: 50px;
@@ -322,16 +322,13 @@ $result = mysqli_query($conexao, $sql);
         top: 80px;
         left: 0;
         width: 100%;
-
         display: flex;
         justify-content: center;
         gap: 18px;
         padding: 10px 0;
-
         background: #b7edea;
         z-index: 999;
     }
-
 
     .subnav a {
         background: #e5ffff;
@@ -343,16 +340,16 @@ $result = mysqli_query($conexao, $sql);
         font-weight: 700;
     }
 
-    .subnav a:hover {
+    .subnav a:hover,
+    .subnav a.active {
         background: #006d77;
         color: white;
     }
 
-    /* CONTAINER PRINCIPAL */
+    /* CONTAINER E TÍTULO */
     .container {
         width: 100%;
-        background: LightCyan;
-        padding: 26px 18px;
+        padding: 8px 18px;
         flex: 1;
     }
 
@@ -360,44 +357,96 @@ $result = mysqli_query($conexao, $sql);
         text-align: center;
         color: #006d77;
         font-size: 24px;
-        margin-bottom: 22px;
-        font-weight: 700;
-    }
-
-    /* CARDS */
-    .pedido-card {
-        width: 90%;
-        max-width: 700px;
-        background: MintCream;
-        border-left: 6px solid #006d77;
-        border-radius: 14px;
-        padding: 18px;
-        margin: 22px auto;
-    }
-
-    /* STATUS */
-    .status {
-        font-size: 15px;
+        margin-bottom: 20px;
         font-weight: 800;
-        padding: 6px 12px;
-        border-radius: 8px;
+    }
+
+    /* BARRA DE PESQUISA */
+    .search-bar {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 22px;
+    }
+
+    .search-bar input {
+        width: 90%;
+        max-width: 500px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 2px solid #006d77;
+        font-size: 15px;
+        outline: none;
+        background: white;
+    }
+
+    /* MENSAGENS */
+    .msg {
+        width: 92%;
+        max-width: 860px;
+        margin: 0 auto 18px auto;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
         text-align: center;
-        margin-bottom: 14px;
     }
 
-    .aproveitado {
-        background: #a8e6e9;
-        color: #03484d;
+    .msg.sucesso { background: honeydew; border: 1px solid green; color: green; }
+    .msg.erro    { background: mistyrose; border: 1px solid red; color: red; }
+    .msg.aviso   { background: #fff3e6; border: 1px solid #b35a00; color: #8a4500; }
+    .msg.info    { background: #ffffff; border: 2px solid #006d77; color: #006d77; }
+
+    /* CARD PADRÃO (MESMO VISUAL DO AVALIAR PEDIDOS) */
+    .pedido {
+        width: 92%;
+        max-width: 860px;
+        background: white;
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 16px auto;
+        box-shadow: 0 2px 8px rgba(0, 109, 119, 0.08);
+        border: 2px solid transparent;
+        transition: border-color 0.15s ease;
     }
 
-    .pendente {
-        background: #ffddc1;
-        color: #6b2f00;
+    .pedido-linha {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
     }
 
-    .proximo {
-        background: #fff3e6;
-        color: #b35a00;
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .info .nome {
+        font-size: 17px;
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .info .contato {
+        font-size: 14px;
+        color: #666;
+        overflow-wrap: anywhere;
+    }
+
+    .extra {
+        margin-left: auto;
+        text-align: right;
+        font-size: 14px;
+        max-width: 55%;
+    }
+
+    .extra p {
+        margin: 4px 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
     }
 
     .label {
@@ -405,42 +454,195 @@ $result = mysqli_query($conexao, $sql);
         color: #006d77;
     }
 
-    p {
+    .acoes-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .btn {
+        background: #00c2c7;
+        color: #003F47;
         font-size: 15px;
-        color: #333;
-        margin: 6px 0;
+        font-weight: 700;
+        padding: 8px 22px;
+        border-radius: 19px;
+        border: 2px solid #00c2c7;
+        cursor: pointer;
+    }
+
+    .btn:hover {
+        background: #006d77;
+        color: #e5ffff;
+        border: 2px solid #006d77;
+    }
+
+    /* TOPO DE STATUS DENTRO DO CARD */
+    .card-topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5f5f4;
+    }
+
+    .status-badge {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 8px;
+    }
+
+    /* ESTADO VAZIO */
+    .sem-pedidos {
+        background: white;
+        width: 92%;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 40px 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .sem-pedidos h3 {
+        color: #006d77;
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .sem-pedidos p {
+        color: #666;
+        font-size: 17px;
+        margin-bottom: 10px;
     }
 
     /* RODAPÉ */
     footer {
-        bottom: 15px;
         font-size: 12px;
-        color: #999;
+        color: #666;
         text-align: center;
         margin-top: 25px;
+        margin-bottom: 25px;
     }
+
+    @media (max-width: 680px) {
+        header {
+            padding: 0 16px;
+        }
+        .pedido-linha {
+            flex-direction: column;
+        }
+        .extra {
+            margin-left: 0;
+            text-align: left;
+            max-width: 100%;
+            width: 100%;
+            border-top: 1px solid #e5f5f4;
+            padding-top: 10px;
+        }
+    }
+
+    /* CORES PADRONIZADAS DE STATUS (PALETA DRAH) */
+    .status-analise {
+        background: #e3e7fb;
+        color: #23307a;
+        border: 1.5px solid #3f51b5;
+    }
+
+    .status-alteracao {
+        background: #fff3cd;
+        color: #7a4d00;
+        border: 1.5px solid #d48806;
+    }
+
+    .status-aprovado {
+        background: #daf4e8;
+        color: #14593d;
+        border: 1.5px solid #2a9d6f;
+    }
+
+    .status-recusado {
+        background: #fde2df;
+        color: #7d1b12;
+        border: 1.5px solid #c93b2b;
+    }
+
+    .status-retirado {
+        background: #ffe5d9;
+        color: #8f2d0b;
+        border: 1.5px solid #ED5721;
+    }
+
+    .status-devolvido {
+        background: #d6f3f2;
+        color: #00464d;
+        border: 1.5px solid #006d77;
+    }
+
+    .status-cancelado {
+        background: #e4eaed;
+        color: #344750;
+        border: 1.5px solid #607d8b;
+    }
+
+    /* DETALHES EXTRAS DO PEDIDO EM ANDAMENTO */
+    .pedido-detalhes-extras {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #e5f5f4;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 18px;
+        font-size: 14px;
+    }
+
+    .pedido-detalhes-extras p {
+        margin: 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 680px) {
+        .pedido-detalhes-extras {
+            grid-template-columns: 1fr;
+        }
+    }
+
     /* CANCELAR PEDIDO */
     .btn-cancelar-pedido {
         background: #fff;
         color: #b3261e;
+        font-size: 15px;
         font-weight: 700;
-        padding: 9px 18px;
-        border-radius: 20px;
+        padding: 8px 20px;
+        border-radius: 19px;
         border: 2px solid #b3261e;
         cursor: pointer;
-        margin-top: 15px;
     }
-    .btn-cancelar-pedido:hover { background: #b3261e; color: white; }
+
+    .btn-cancelar-pedido:hover {
+        background: #b3261e;
+        color: white;
+    }
 
     .modal-cancelar {
         display: none;
         position: fixed;
         inset: 0;
         z-index: 3000;
-        background: rgba(0,0,0,0.6);
+        background: rgba(0, 0, 0, 0.6);
         justify-content: center;
         align-items: center;
     }
+
     .modal-cancelar .modal-box {
         background: white;
         padding: 30px;
@@ -448,7 +650,12 @@ $result = mysqli_query($conexao, $sql);
         width: 90%;
         max-width: 450px;
     }
-    .modal-cancelar h3 { color: #b3261e; margin-bottom: 12px; }
+
+    .modal-cancelar h3 {
+        color: #b3261e;
+        margin-bottom: 12px;
+    }
+
     .modal-cancelar textarea {
         width: 100%;
         min-height: 100px;
@@ -459,14 +666,24 @@ $result = mysqli_query($conexao, $sql);
         font-family: inherit;
         margin: 10px 0;
     }
-    .modal-cancelar .botoes { display: flex; gap: 10px; }
-    .modal-cancelar .botoes button { flex: 1; margin-top: 0; }
+
+    .modal-cancelar .botoes {
+        display: flex;
+        gap: 10px;
+    }
+
+    .modal-cancelar .botoes button {
+        flex: 1;
+        margin-top: 0;
+    }
+
     .btn-voltar-modal {
         background: #fff;
         color: #333;
+        font-size: 15px;
         font-weight: 700;
-        padding: 9px 18px;
-        border-radius: 20px;
+        padding: 8px 18px;
+        border-radius: 19px;
         border: 2px solid #999;
         cursor: pointer;
     }
@@ -474,17 +691,17 @@ $result = mysqli_query($conexao, $sql);
 </head>
 <body>
 <!-- HEADER -->
-    <header>
-        <div class="logo">
+<header>
+    <div class="logo">
         <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
-        </div>
-        <nav class="menu-superior">
-            <a href="index_adm.php">Início</a>
-            <a href="painel_pedidos.php" class="active">Pedidos</a>
-            <a href="paineladm.html">Painel ADM</a>
-            <a href="logout.php">Logout</a>
-        </nav>
-  </header>
+    </div>
+    <nav class="menu-superior">
+        <a href="index_adm.php">Início</a>
+        <a href="painel_pedidos.php" class="active">Pedidos</a>
+        <a href="paineladm.html">Painel ADM</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
 <!-- SUB NAV -->
 <div class="subnav">
@@ -495,135 +712,133 @@ $result = mysqli_query($conexao, $sql);
 
 <!-- CONTEÚDO -->
 <div class="container">
-   <h2> Pedidos em andamento</h2>
+    <h2>Pedidos em andamento</h2>
 
-   <?php if ($mensagemPainel !== ''): ?>
-       <div style="width:90%; max-width:700px; margin:0 auto 18px; padding:12px 16px; border-radius:10px; background:#fff; border-left:5px solid #006d77; color:#333;">
-           <?= htmlspecialchars($mensagemPainel, ENT_QUOTES, 'UTF-8') ?>
-       </div>
-   <?php endif; ?>
+    <?php if ($mensagemPainel !== ''): ?>
+        <div class="msg info">
+            <?= htmlspecialchars($mensagemPainel, ENT_QUOTES, 'UTF-8') ?>
+        </div>
+    <?php endif; ?>
 
-<?php
-while($pedido = mysqli_fetch_assoc($result)){
-
-    $statusClass = "pendente";
-    $statusTexto = "⏳ A preparar para retirada";
-
-    // verifica se já retirou e está aguardando devolução
-    if($pedido['STATUSPEDIDO'] == 'RETIRADO'){
-        $statusClass = "proximo";
-        $statusTexto = "Aguardando devolução";
-    }
-?>
-
-<div class="pedido-card">
-
-    <div class="status <?php echo $statusClass; ?>">
-        <?php echo $statusTexto; ?>
+    <div class="search-bar">
+        <input
+            type="text"
+            id="pesquisa"
+            placeholder="Pesquisar pedidos..."
+            onkeyup="filtrarPedidos()"
+        />
     </div>
 
-    <p>
-        <span class="label">Código do Pedido:</span>
-        #<?php echo $pedido['IDPEDIDO']; ?>
-    </p>
+    <?php if ($result && mysqli_num_rows($result) > 0): ?>
+        <?php
+        while ($pedido = mysqli_fetch_assoc($result)) {
+            $statusNormalizado = mb_strtolower(trim((string)$pedido['STATUSPEDIDO']), 'UTF-8');
+            if ($statusNormalizado === 'retirado' || $statusNormalizado === 'pedido retirado') {
+                $statusClass = "status-retirado";
+                $statusTexto = "Pedido Retirado — Aguardando devolução";
+            } elseif ($statusNormalizado === 'devolvido' || $statusNormalizado === 'pedido devolvido') {
+                $statusClass = "status-devolvido";
+                $statusTexto = "Pedido Devolvido";
+            } elseif ($statusNormalizado === 'recusado' || $statusNormalizado === 'pedido recusado') {
+                $statusClass = "status-recusado";
+                $statusTexto = "Pedido Recusado";
+            } elseif ($statusNormalizado === 'cancelado' || $statusNormalizado === 'pedido cancelado') {
+                $statusClass = "status-cancelado";
+                $statusTexto = "Pedido Cancelado";
+            } elseif ($statusNormalizado === 'pedido em alteração') {
+                $statusClass = "status-alteracao";
+                $statusTexto = "Pedido em Alteração";
+            } elseif ($statusNormalizado === 'pedido aprovado' || $statusNormalizado === 'aprovado') {
+                $statusClass = "status-aprovado";
+                $statusTexto = "Pedido Aprovado — A preparar para retirada";
+            } else {
+                $statusClass = "status-analise";
+                $statusTexto = "Pedido em Análise";
+            }
+        ?>
+        <div class="pedido pedido-item">
+            <div class="card-topo">
+                <span class="status-badge <?php echo $statusClass; ?>">
+                    <?php echo $statusTexto; ?>
+                </span>
+            </div>
 
-    <p>
-        <span class="label">Usuário:</span>
-        <?php echo $pedido['NOME']; ?>
-    </p>
+            <div class="pedido-linha">
+                <div class="info">
+                    <span class="nome"><?php echo htmlspecialchars((string)$pedido['NOME'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    <span class="contato">📧 <?php echo htmlspecialchars((string)$pedido['EMAIL'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    <span class="contato">📱 <?php echo htmlspecialchars((string)$pedido['TELEFONE'], ENT_QUOTES, 'UTF-8'); ?></span>
 
-    <p>
-        <span class="label">Contato:</span>
-        <?php echo $pedido['EMAIL']; ?>
-        |
-        <?php echo $pedido['TELEFONE']; ?>
-    </p>
+                    <div class="acoes-card">
+                        <?php if ($pedido['STATUSPEDIDO'] == 'Pedido Aprovado') { ?>
+                            <form method="POST" style="margin: 0;">
+                                <input type="hidden" name="idpedido" value="<?php echo (int)$pedido['IDPEDIDO']; ?>">
+                                <input type="hidden" name="acao" value="retirar">
+                                <button type="submit" class="btn">Marcar como retirado</button>
+                            </form>
 
-    <p>
-        <span class="label">Retirada:</span>
-        <?php echo date('d/m/Y', strtotime($pedido['DATA_RETIRADA'])); ?>
-    </p>
+                            <button type="button" class="btn-cancelar-pedido"
+                                    onclick="abrirCancelar(<?php echo (int)$pedido['IDPEDIDO']; ?>)">
+                                Cancelar pedido
+                            </button>
+                        <?php } ?>
 
-    <p>
-        <span class="label">Devolução prevista:</span>
-        <?php echo date('d/m/Y', strtotime($pedido['DATA_PREVIADEV'])); ?>
-    </p>
+                        <?php if ($pedido['STATUSPEDIDO'] == 'RETIRADO') { ?>
+                            <form method="POST" style="margin: 0;">
+                                <input type="hidden" name="idpedido" value="<?php echo (int)$pedido['IDPEDIDO']; ?>">
+                                <input type="hidden" name="acao" value="devolver">
+                                <button type="submit" class="btn">Marcar como devolvido</button>
+                            </form>
+                        <?php } ?>
+                    </div>
+                </div>
 
-    <p>
-        <span class="label">Componentes:</span>
-        <?php echo $pedido['COMPONENTES']; ?>
-    </p>
+                <div class="extra">
+                    <p>
+                        <span class="label">Pedido:</span>
+                        #<?php echo (int)$pedido['IDPEDIDO']; ?>
+                    </p>
+                    <p>
+                        <span class="label">Componentes:</span>
+                        <?php echo htmlspecialchars((string)($pedido['COMPONENTES'] ?: '—'), ENT_QUOTES, 'UTF-8'); ?>
+                    </p>
+                    <p>
+                        <span class="label">Quantidade:</span>
+                        <?php echo htmlspecialchars((string)($pedido['QUANTIDADES'] ?: '—'), ENT_QUOTES, 'UTF-8'); ?>
+                    </p>
+                    <p>
+                        <span class="label">Retirada:</span>
+                        <?php echo date('d/m/Y', strtotime($pedido['DATA_RETIRADA'])); ?>
+                    </p>
+                    <p>
+                        <span class="label">Devolução prevista:</span>
+                        <?php echo date('d/m/Y', strtotime($pedido['DATA_PREVIADEV'])); ?>
+                    </p>
+                </div>
+            </div>
 
-    <p>
-        <span class="label">Quantidade:</span>
-        <?php echo $pedido['QUANTIDADES']; ?>
-    </p>
+            <div class="pedido-detalhes-extras">
+                <p>
+                    <span class="label">Justificativa:</span>
+                    <?php echo trim((string)$pedido['JUSTIFICATIVA']) !== '' ? nl2br(htmlspecialchars((string)$pedido['JUSTIFICATIVA'], ENT_QUOTES, 'UTF-8')) : '—'; ?>
+                </p>
+                <p>
+                    <span class="label">Observações:</span>
+                    <?php echo trim((string)$pedido['OBSERVACOES']) !== '' ? nl2br(htmlspecialchars((string)$pedido['OBSERVACOES'], ENT_QUOTES, 'UTF-8')) : '—'; ?>
+                </p>
+            </div>
+        </div>
+        <?php } ?>
+    <?php else: ?>
+        <div class="sem-pedidos">
+            <h3>Nenhum pedido em andamento</h3>
+            <p>Não há pedidos aguardando retirada ou devolução no momento.</p>
+        </div>
+    <?php endif; ?>
 
-    <p>
-        <span class="label">Justificativa:</span>
-        <?php echo $pedido['JUSTIFICATIVA']; ?>
-    </p>
-
-    <p>
-        <span class="label">Observações:</span>
-        <?php echo $pedido['OBSERVACOES']; ?>
-    </p>
-
-    <?php if($pedido['STATUSPEDIDO'] == 'Pedido Aprovado'){ ?>
-
-    <form method="POST" style="margin-top: 15px;">
-        <input 
-            type="hidden" 
-            name="idpedido" 
-            value="<?php echo $pedido['IDPEDIDO']; ?>"
-        >
-
-        <input 
-            type="hidden" 
-            name="acao" 
-            value="retirar"
-        >
-
-        <button type="submit" class="btn-acao">
-            Marcar como retirado
-        </button>
-    </form>
-
-    <button type="button" class="btn-cancelar-pedido"
-            onclick="abrirCancelar(<?php echo (int)$pedido['IDPEDIDO']; ?>)">
-        Cancelar pedido
-    </button>
-
-<?php } ?>
-
-
-<?php if($pedido['STATUSPEDIDO'] == 'RETIRADO'){ ?>
-
-    <form method="POST" style="margin-top: 15px;">
-        <input 
-            type="hidden" 
-            name="idpedido" 
-            value="<?php echo $pedido['IDPEDIDO']; ?>"
-        >
-
-        <input 
-            type="hidden" 
-            name="acao" 
-            value="devolver"
-        >
-
-        <button type="submit" class="btn-acao">
-             Marcar como devolvido
-        </button>
-    </form>
-
-<?php } ?>
-
+    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 
-<?php } ?>
-
-</div>
 <!-- POPUP CANCELAR PEDIDO -->
 <div class="modal-cancelar" id="modalCancelar">
     <div class="modal-box">
@@ -660,8 +875,12 @@ document.getElementById("modalCancelar").addEventListener("click", function (e) 
 document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") fecharCancelar();
 });
+function filtrarPedidos() {
+    const input = document.getElementById("pesquisa").value.toLowerCase();
+    document.querySelectorAll(".pedido-item").forEach(pedido => {
+        pedido.style.display = pedido.textContent.toLowerCase().includes(input) ? "block" : "none";
+    });
+}
 </script>
-
-<footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </body>
 </html>

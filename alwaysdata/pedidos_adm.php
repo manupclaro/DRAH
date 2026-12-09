@@ -20,6 +20,12 @@ if (!isset($conexao) || !($conexao instanceof mysqli)) {
 }
 mysqli_set_charset($conexao, "utf8mb4");
 
+if (!function_exists('h')) {
+    function h($valor) {
+        return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
+    }
+}
+
 if (!function_exists('formatarDataBR')) {
     function formatarDataBR($data) {
         if (empty($data) || $data === '0000-00-00 00:00:00' || $data === '0000-00-00') {
@@ -159,7 +165,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'enviar_
 
     $transacaoIniciada = false;
     try {
-        // As datas devem ser válidas; a retirada não pode ser anterior a hoje.
+        // As datas devem ser válidas; a retirada não pode ser anterior a hoje,
+        // e a devolução pode ser no mesmo dia da retirada ou em uma data posterior.
         $dataValida = static function ($data) {
             $d = DateTime::createFromFormat('!Y-m-d', $data, new DateTimeZone('America/Sao_Paulo'));
             return $d && $d->format('Y-m-d') === $data;
@@ -171,8 +178,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'enviar_
         if ($dataRetirada < $hoje) {
             throw new Exception('A data de retirada não pode ser anterior a hoje.');
         }
-        if ($dataPrevista <= $dataRetirada) {
-            throw new Exception('A data prevista de devolução deve ser posterior à data de retirada.');
+        if ($dataPrevista < $dataRetirada) {
+            throw new Exception('A data prevista de devolução não pode ser anterior à data de retirada.');
         }
         if ($justificativa === '') {
             throw new Exception('A justificativa não pode ficar vazia.');
@@ -368,21 +375,31 @@ foreach ($pedidos as &$pedidoAtualLista) {
 }
 unset($pedidoAtualLista);
 
-$status_classes = [
-    'Pendente' => 'status-ana',
-    'Pedido em Análise' => 'status-ana',
-    'Em Análise' => 'status-ana',
-    'Pedido em Alteração' => 'status-alteracao',
-    'Aprovado' => 'status-aprov',
-    'Pedido Aprovado' => 'status-aprov',
-    'Devolvido' => 'status-dev',
-    'DEVOLVIDO' => 'status-dev',
-    'Retirado' => 'status-anda',
-    'RETIRADO' => 'status-anda',
-    'Recusado' => 'status-recus',
-    'Pedido Recusado' => 'status-recus',
-    'CANCELADO' => 'status-canc'
-];
+function classeStatusPedido($status) {
+    $normalizado = mb_strtolower(trim((string)$status), 'UTF-8');
+    if (str_contains($normalizado, 'altera')) return 'alteracao';
+    if (str_contains($normalizado, 'aprov')) return 'aprovado';
+    if (str_contains($normalizado, 'retir')) return 'retirado';
+    if (str_contains($normalizado, 'devolv')) return 'devolvido';
+    if (str_contains($normalizado, 'recus')) return 'recusado';
+    if (str_contains($normalizado, 'cancel')) return 'cancelado';
+    return 'analise';
+}
+
+function textoStatusPedido($status) {
+    $normalizado = mb_strtolower(trim((string)$status), 'UTF-8');
+    if ($normalizado === '') return 'Não informado';
+    if (str_contains($normalizado, 'altera')) return 'Pedido em Alteração';
+    if (str_contains($normalizado, 'aprov')) return 'Pedido Aprovado';
+    if (str_contains($normalizado, 'retir')) return 'Pedido Retirado';
+    if (str_contains($normalizado, 'devolv')) return 'Pedido Devolvido';
+    if (str_contains($normalizado, 'recus')) return 'Pedido Recusado';
+    if (str_contains($normalizado, 'cancel')) return 'Pedido Cancelado';
+    if ($normalizado === 'pendente' || str_contains($normalizado, 'análise') || str_contains($normalizado, 'analise')) {
+        return 'Pedido em Análise';
+    }
+    return (string)$status;
+}
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -424,7 +441,7 @@ $status_classes = [
         display: flex;
         align-items: center;
         gap: 15px;
-    }  
+    }
 
     .logo img {
         height: 50px;
@@ -457,167 +474,503 @@ $status_classes = [
         color: #006d77;
     }
 
-    .wrap {
-      max-width: 920px;
-      margin: 0 auto 40px auto;
-      padding: 0 20px;
+    /* CONTAINER E TÍTULO */
+    .container {
+        width: 100%;
+        padding: 8px 18px 20px 18px;
+        flex: 1;
     }
 
-    .card {
-      width: 100%;
-      background: #ffffff;
-      border-radius: 16px;
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    h1 { 
-        margin: 0; 
-        font-size: 24px; 
+    h2 {
         text-align: center;
         color: #006d77;
-        padding-bottom: 10px;
-        border-bottom: 2px solid #b7edea;
+        font-size: 24px;
+        margin-bottom: 20px;
+        font-weight: 800;
     }
 
+    /* BARRA DE PESQUISA */
+    .search-bar {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 22px;
+    }
+
+    .search-bar input {
+        width: 90%;
+        max-width: 500px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 2px solid #006d77;
+        font-size: 15px;
+        outline: none;
+        background: white;
+    }
+
+    /* MENSAGENS */
+    .msg {
+        width: 92%;
+        max-width: 860px;
+        margin: 0 auto 18px auto;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        text-align: center;
+        background: #ffffff;
+        border: 2px solid #006d77;
+        color: #006d77;
+    }
+
+    /* CARD EXPANSÍVEL PADRÃO (MESMO VISUAL DO HISTÓRICO DE PEDIDOS) */
     .pedido {
-      background: white;
-      border: 1px solid #e5fffa;
-      border-radius: 14px;
-      padding: 20px;
+        width: 92%;
+        max-width: 860px;
+        background: white;
+        border-radius: 12px;
+        margin: 16px auto;
+        box-shadow: 0 2px 8px rgba(0, 109, 119, 0.08);
+        border: 2px solid transparent;
+        transition: border-color 0.15s ease;
+        padding: 0;
+        overflow: hidden;
     }
 
-    .pedido-header { 
-        display: flex; 
-        align-items: center; 
-        margin-bottom: 14px; 
-    }
-    .pedido-header strong { 
-        font-weight: 700; 
-        font-size: 16px;
+    .pedido:hover {
+        border-color: #00c2c7;
     }
 
-    .badges {
-        margin-left: auto;
+    .pedido.aberto {
+        border-color: #006d77;
+    }
+
+    .pedido-resumo {
+        padding: 18px 20px;
+        cursor: pointer;
+    }
+
+    .card-topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5f5f4;
+    }
+
+    .topo-badges {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .status-badge {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 8px;
+    }
+
+    /* CORES PADRONIZADAS DE STATUS (PALETA DRAH) */
+    .status-analise   { background: #e3e7fb; color: #23307a; border: 1.5px solid #3f51b5; }
+    .status-alteracao { background: #fff3cd; color: #7a4d00; border: 1.5px solid #d48806; }
+    .status-aprovado  { background: #daf4e8; color: #14593d; border: 1.5px solid #2a9d6f; }
+    .status-recusado  { background: #fde2df; color: #7d1b12; border: 1.5px solid #c93b2b; }
+    .status-retirado  { background: #ffe5d9; color: #8f2d0b; border: 1.5px solid #ED5721; }
+    .status-devolvido { background: #d6f3f2; color: #00464d; border: 1.5px solid #006d77; }
+    .status-cancelado { background: #e4eaed; color: #344750; border: 1.5px solid #607d8b; }
+
+    .badge-comprovante {
+        background: #e5fffa;
+        color: #006d77;
+        border: 1.5px solid #00c2c7;
+    }
+
+    .indicador-expansao {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-    }
-
-    .badges span {
-        padding: 6px 12px;
         font-size: 13px;
-        font-weight: 600;
-        color: white;
-        border-radius: 10px;
-    }
-
-    /* Cores de status */
-    .status-dev   { background: #4a90e2; }
-    .status-aprov { background: #2ecc71; }
-    .status-recus { background: #e74c3c; }
-    .status-anda  { background: #f39c12; }
-    .status-ana   { background: #9b59b6; }
-
-    .grid { 
-        display: grid; 
-        grid-template-columns: 1fr 1fr; 
-        gap: 14px; 
-        margin-top: 10px; 
-    }
-
-    label { 
-        display: block; 
-        font-size: 13px; 
-        color: #666; 
-        margin-bottom: 4px; 
-        font-weight: 600;
-    }
-
-    .info { 
-        font-size: 14px; 
-        padding: 10px; 
-        border-radius: 8px; 
-        background: white; 
-        border: 1px solid #999; 
-        min-height: 40px; 
-    }
-
-    @media (max-width: 700px) { 
-        .grid { grid-template-columns: 1fr; } 
-    }
-
-    footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #666;
-        text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
-    }
-  
-    /* CANCELAR PEDIDO */
-    .status-canc { background: #7f8c8d; }
-
-    .btn-cancelar-pedido {
-        background: #fff;
-        color: #b3261e;
         font-weight: 700;
-        padding: 9px 18px;
-        border-radius: 20px;
-        border: 2px solid #b3261e;
-        cursor: pointer;
-    }
-    .btn-cancelar-pedido:hover { background: #b3261e; color: white; }
-
-    .msg-cancelamento {
-        background: #d4edda;
-        color: #155724;
-        padding: 12px;
-        border-radius: 10px;
-        font-weight: bold;
-        text-align: center;
+        color: #006d77;
     }
 
-    .modal-cancelar {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 3000;
-        background: rgba(0,0,0,0.6);
-        justify-content: center;
+    .seta-expansao {
+        display: inline-block;
+        font-size: 16px;
+        transition: transform 0.2s ease;
+    }
+
+    .pedido.aberto .seta-expansao {
+        transform: rotate(180deg);
+    }
+
+    .pedido-linha {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .info .nome {
+        font-size: 17px;
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .info .contato {
+        font-size: 14px;
+        color: #666;
+        overflow-wrap: anywhere;
+    }
+
+    .extra {
+        margin-left: auto;
+        text-align: right;
+        font-size: 14px;
+        max-width: 55%;
+    }
+
+    .extra p {
+        margin: 4px 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .label {
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    /* BOTÕES PADRONIZADOS */
+    .acoes-card {
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        gap: 10px;
+        margin-top: 14px;
     }
-    .modal-cancelar .modal-box {
-        background: white;
-        padding: 30px;
-        border-radius: 15px;
-        width: 90%;
-        max-width: 450px;
-    }
-    .modal-cancelar h3 { color: #b3261e; margin-bottom: 12px; }
-    .modal-cancelar textarea {
-        width: 100%;
-        min-height: 90px;
-        padding: 12px;
-        border: 2px solid #ccc;
-        border-radius: 10px;
-        resize: vertical;
+
+    .btn,
+    .btn-secundario,
+    .btn-cancelar-pedido,
+    .btn-alterar-pedido,
+    .btn-enviar-alteracao,
+    .btn-cancelar-edicao,
+    .btn-adicionar-componente,
+    .btn-remover-componente {
         font-family: inherit;
-        margin: 10px 0;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 8px 20px;
+        border-radius: 19px;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-    .modal-cancelar .botoes { display: flex; gap: 10px; }
-    .modal-cancelar .botoes button { flex: 1; }
-    .btn-voltar-modal {
+
+    .btn {
+        background: #00c2c7;
+        color: #003F47;
+        border: 2px solid #00c2c7;
+    }
+
+    .btn:hover {
+        background: #006d77;
+        color: #e5ffff;
+        border-color: #006d77;
+    }
+
+    .btn-alterar-pedido {
+        background: #e5fffa;
+        color: #003F47;
+        border: 2px solid #006d77;
+    }
+
+    .btn-alterar-pedido:hover,
+    .btn-enviar-alteracao:hover {
+        background: #006d77;
+        color: white;
+        border-color: #006d77;
+    }
+
+    .btn-enviar-alteracao {
+        background: #006d77;
+        color: white;
+        border: 2px solid #006d77;
+    }
+
+    .btn-secundario,
+    .btn-cancelar-edicao {
+        background: #f2f5f6;
+        color: #344750;
+        border: 2px solid #c9d5da;
+    }
+
+    .btn-secundario:hover,
+    .btn-cancelar-edicao:hover {
+        background: #e4eaed;
+        border-color: #607d8b;
+    }
+
+    /* Botão de cancelar harmonizado com a paleta DRAH */
+    .btn-cancelar-pedido {
+        background: #fde2df;
+        color: #8c2419;
+        border: 2px solid #e6a8a1;
+    }
+
+    .btn-cancelar-pedido:hover {
+        background: #c93b2b;
+        color: white;
+        border-color: #c93b2b;
+    }
+
+    /* ÁREA EXPANDIDA (DETALHES DO PEDIDO) */
+    .pedido-detalhes {
+        display: none;
+        background: #f2fbfa;
+        border-top: 2px solid #b7edea;
+        padding: 18px 20px;
+    }
+
+    .pedido.aberto .pedido-detalhes {
+        display: block;
+    }
+
+    .detalhes-cabecalho {
+        font-size: 15px;
+        font-weight: 800;
+        color: #006d77;
+        margin-bottom: 14px;
+    }
+
+    .aviso-alteracao {
+        background: #fff3cd;
+        border: 1.5px solid #d48806;
+        border-left: 5px solid #d48806;
+        color: #7a4d00;
+        padding: 14px 16px;
+        border-radius: 10px;
+        margin-bottom: 14px;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .aviso-alteracao strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .evento-card {
+        background: white;
+        border: 1px solid #cceeea;
+        border-left: 5px solid #006d77;
+        border-radius: 10px;
+        padding: 16px;
+    }
+
+    .evento-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 18px;
+        font-size: 14px;
+    }
+
+    .campo-bloco {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .campo-bloco p {
+        margin: 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .evento-textos {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #eef8f7;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    .bloco-componentes {
+        margin-top: 14px;
+        padding: 12px 14px;
+        background: #e5fffa;
+        border-left: 4px solid #00c2c7;
+        border-radius: 10px;
+    }
+
+    .bloco-componentes > strong {
+        display: block;
+        color: #006d77;
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .componente-historico {
+        background: white;
+        padding: 8px 12px;
+        border-radius: 8px;
+        margin: 6px 0;
+        font-size: 14px;
+        color: #333;
+    }
+
+    /* MODO EDIÇÃO (QUANDO EM ALTERAÇÃO) */
+    .form-alteracao-pedido { margin: 0; }
+    .campo-edicao { display: none; width: 100%; }
+    .form-alteracao-pedido.editando .visualizacao { display: none; }
+    .form-alteracao-pedido.editando .campo-edicao { display: block; }
+
+    .campo-edicao input,
+    .campo-edicao select,
+    .campo-edicao textarea {
+        font: inherit;
+        width: 100%;
+        min-height: 40px;
+        padding: 9px 11px;
+        border: 1.5px solid #00c2c7;
+        border-radius: 8px;
         background: #fff;
         color: #333;
+    }
+
+    .campo-edicao input:focus,
+    .campo-edicao select:focus,
+    .campo-edicao textarea:focus {
+        outline: none;
+        border-color: #006d77;
+    }
+
+    .campo-edicao textarea {
+        min-height: 88px;
+        resize: vertical;
+    }
+
+    .lista-componentes {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .linha-componente {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 95px auto;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .btn-adicionar-componente {
+        margin-top: 10px;
+        background: white;
+        color: #006d77;
+        border: 1.5px solid #006d77;
+        padding: 7px 14px;
+        font-size: 13px;
+    }
+
+    .btn-adicionar-componente:hover {
+        background: #006d77;
+        color: white;
+    }
+
+    .btn-remover-componente {
+        background: #fde2df;
+        color: #8c2419;
+        border: 1.5px solid #e6a8a1;
+        padding: 7px 12px;
+        font-size: 12px;
+    }
+
+    .btn-remover-componente:hover {
+        background: #c93b2b;
+        color: white;
+        border-color: #c93b2b;
+    }
+
+    .acoes-pedido {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #e5f5f4;
+    }
+
+    .acoes-edicao {
+        display: none;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .form-alteracao-pedido.editando .acoes-edicao { display: flex; }
+    .form-alteracao-pedido.editando .btn-alterar-pedido { display: none; }
+
+    .ajuda-edicao {
+        display: block;
+        font-size: 12px;
+        color: #555;
+        margin-top: 5px;
+    }
+
+    .estoque-disponivel {
+        grid-column: 1 / -1;
+        color: #555;
+        font-size: 12px;
+        margin-top: -4px;
+    }
+
+    .quantidade-total-atualizada {
         font-weight: 700;
-        padding: 9px 18px;
+        color: #006d77;
+        padding: 8px 10px;
+        background: #e5fffa;
+        border-radius: 8px;
+    }
+
+    /* ESTADO VAZIO */
+    .sem-pedidos {
+        background: white;
+        width: 92%;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 40px 30px;
         border-radius: 20px;
-        border: 2px solid #999;
-        cursor: pointer;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .sem-pedidos h3 {
+        color: #006d77;
+        font-size: 26px;
+        margin-bottom: 10px;
+    }
+
+    .sem-pedidos p {
+        color: #666;
+        font-size: 16px;
     }
 
     /* PAGINAÇÃO */
@@ -626,116 +979,125 @@ $status_classes = [
         justify-content: center;
         align-items: center;
         gap: 10px;
-        margin: 35px 0;
+        margin: 28px 0 10px 0;
         flex-wrap: wrap;
     }
 
-    .paginacao a {
+    .paginacao a,
+    .paginacao span.ativa {
         display: flex;
         justify-content: center;
         align-items: center;
-        min-width: 42px;
-        height: 42px;
+        min-width: 40px;
+        height: 40px;
         padding: 0 14px;
-        background: white;
-        color: #006d77;
-        border: 2px solid #b7edea;
         border-radius: 10px;
         text-decoration: none;
-        font-weight: bold;
+        font-weight: 700;
+        font-size: 14px;
+    }
+
+    .paginacao a {
+        background: white;
+        color: #006d77;
+        border: 2px solid #00c2c7;
     }
 
     .paginacao a:hover {
         background: #00c2c7;
         color: white;
-        border-color: #00c2c7;
     }
 
     .paginacao span.ativa {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-width: 42px;
-        height: 42px;
-        padding: 0 14px;
         background: #006d77;
         color: white;
         border: 2px solid #006d77;
-        border-radius: 10px;
-        font-weight: bold;
     }
 
-    .paginacao .desativado {
-        opacity: 0.4;
-        pointer-events: none;
+    /* MODAL CANCELAR */
+    .modal-cancelar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        background: rgba(0, 63, 71, 0.55);
+        justify-content: center;
+        align-items: center;
+        padding: 16px;
     }
 
-
-
-    .msg-cancelamento { background: #e5fffa; border: 1px solid #b7edea; color: #003F47; }
-
-    /* EDIÇÃO DO PEDIDO SOLICITADA PELO ADMINISTRADOR */
-    .status-alteracao { background: #006d77; }
-    .aviso-alteracao {
-        background: #e5fffa;
-        border: 1px solid #b7edea;
-        border-left: 5px solid #006d77;
-        color: #003F47;
-        padding: 14px 16px;
-        border-radius: 10px;
-        margin: 4px 0 16px;
-        line-height: 1.5;
-    }
-    .aviso-alteracao strong { display: block; margin-bottom: 5px; }
-    .form-alteracao-pedido { margin: 0; }
-    .campo-edicao { display: none; width: 100%; }
-    .form-alteracao-pedido.editando .visualizacao { display: none; }
-    .form-alteracao-pedido.editando .campo-edicao { display: block; }
-    .campo-edicao, .campo-edicao select, .campo-edicao input, .campo-edicao textarea {
-        font: inherit;
-    }
-    .campo-edicao input, .campo-edicao select, .campo-edicao textarea {
+    .modal-cancelar .modal-box {
+        background: white;
+        padding: 26px;
+        border-radius: 14px;
         width: 100%;
-        min-height: 40px;
-        padding: 9px 11px;
-        border: 1.5px solid #b7edea;
-        border-radius: 8px;
-        background: #fff;
-        color: #333;
+        max-width: 450px;
+        border-top: 5px solid #006d77;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
     }
-    .campo-edicao textarea { min-height: 88px; resize: vertical; }
-    .lista-componentes { display: flex; flex-direction: column; gap: 9px; }
-    .linha-componente { display: grid; grid-template-columns: minmax(0, 1fr) 95px auto; gap: 8px; align-items: center; }
-    .btn-alterar-pedido, .btn-enviar-alteracao, .btn-cancelar-edicao, .btn-adicionar-componente, .btn-remover-componente {
-        border-radius: 20px;
-        padding: 9px 17px;
-        font-weight: 700;
-        cursor: pointer;
+
+    .modal-cancelar h3 {
+        color: #006d77;
+        font-size: 20px;
+        margin-bottom: 8px;
+    }
+
+    .modal-cancelar p {
+        color: #555;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .modal-cancelar textarea {
+        width: 100%;
+        min-height: 95px;
+        padding: 12px;
+        border: 2px solid #b7edea;
+        border-radius: 10px;
+        resize: vertical;
         font-family: inherit;
-        transition: .2s;
+        font-size: 14px;
+        margin: 8px 0 16px 0;
     }
-    .btn-alterar-pedido { background: #e5fffa; color: #003F47; border: 2px solid #006d77; }
-    .btn-alterar-pedido:hover, .btn-enviar-alteracao:hover { background: #006d77; color: white; }
-    .btn-enviar-alteracao { background: #006d77; color: white; border: 2px solid #006d77; }
-    .btn-cancelar-edicao { background: white; color: #555; border: 2px solid #999; }
-    .btn-cancelar-edicao:hover { background: #eee; }
-    .btn-adicionar-componente { margin-top: 9px; background: #e5fffa; color: #003F47; border: 1px solid #006d77; padding: 7px 13px; }
-    .btn-remover-componente { background: #fff; color: #b3261e; border: 1px solid #b3261e; padding: 7px 10px; font-size: 12px; }
-    .acoes-pedido { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    .acoes-edicao { display: none; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-    .form-alteracao-pedido.editando .acoes-edicao { display: flex; }
-    .form-alteracao-pedido.editando .btn-alterar-pedido { display: none; }
-    .ajuda-edicao { display: block; font-size: 12px; color: #666; margin-top: 6px; }
-    .estoque-disponivel { grid-column: 1 / -1; color: #666; font-size: 12px; margin-top: -5px; }
-    .quantidade-total-atualizada { font-weight: 700; color: #006d77; }
-    @media (max-width: 600px) {
+
+    .modal-cancelar textarea:focus {
+        outline: none;
+        border-color: #006d77;
+    }
+
+    .modal-cancelar .botoes {
+        display: flex;
+        gap: 10px;
+    }
+
+    .modal-cancelar .botoes button {
+        flex: 1;
+    }
+
+    footer {
+        font-size: 12px;
+        color: #555;
+        text-align: center;
+        margin-top: 25px;
+        margin-bottom: 25px;
+    }
+
+    @media (max-width: 680px) {
+        header { padding: 0 16px; }
+        .pedido-linha { flex-direction: column; }
+        .extra {
+            margin-left: 0;
+            text-align: left;
+            max-width: 100%;
+            width: 100%;
+            border-top: 1px solid #e5f5f4;
+            padding-top: 10px;
+        }
+        .evento-grid { grid-template-columns: 1fr; }
         .linha-componente { grid-template-columns: 1fr 85px; }
         .linha-componente .btn-remover-componente { grid-column: 1 / -1; }
-        .acoes-pedido, .acoes-edicao { justify-content: stretch; }
-        .acoes-pedido button, .acoes-edicao button { flex: 1; }
     }
-
-</style>
+  </style>
 </head>
 <body>
   <!-- HEADER -->
@@ -745,415 +1107,526 @@ $status_classes = [
     </div>
     <nav class="menu-superior">
       <a href="index_adm.php">Início</a>
-      <a href="perfil_adm.php">Perfil</a> 
-      <a href="pedidos_adm.php" class="active">Meus Pedidos</a> 
+      <a href="perfil_adm.php">Perfil</a>
+      <a href="pedidos_adm.php" class="active">Meus Pedidos</a>
       <a href="carrinho_adm.php">Carrinho</a>
       <a href="paineladm.html">Painel ADM</a>
-      <a href="logout.php">Logout</a>  
+      <a href="logout.php">Logout</a>
     </nav>
   </header>
-  
-  <!-- Conteúdo Principal -->
-  <div class="wrap">
-    <section class="card">
-      <h1>Meus Pedidos</h1>
 
-      <?php if (!empty($mensagemCancelamento)): ?>
-        <div class="msg-cancelamento"><?= htmlspecialchars($mensagemCancelamento) ?></div>
-      <?php endif; ?>
+  <!-- CONTEÚDO PRINCIPAL -->
+  <div class="container">
+    <h2>Meus Pedidos</h2>
 
-      <?php if (!empty($mensagemPagina)): ?>
-        <div class="msg-cancelamento"><?= htmlspecialchars($mensagemPagina) ?></div>
-      <?php endif; ?>
+    <?php if (!empty($mensagemCancelamento)): ?>
+      <div class="msg"><?= h($mensagemCancelamento) ?></div>
+    <?php endif; ?>
 
-      <?php if (empty($pedidos)): ?>
-        <p style="text-align:center; color: #666; padding: 40px 0;">Você ainda não realizou nenhum pedido ou reserva.</p>
-        <?php else: ?>
+    <?php if (!empty($mensagemPagina)): ?>
+      <div class="msg"><?= h($mensagemPagina) ?></div>
+    <?php endif; ?>
 
-        <?php foreach ($pedidos as $pedido): ?>
-<?php
-                    $statusAtual = mb_strtolower((string)$pedido['STATUSPEDIDO']);
-                    $podeAlterar = ($statusAtual === 'pedido em alteração');
-                    $observacoesCompletas = (string)($pedido['OBSERVACOES'] ?? '');
-                    $marcadorAdmin = '[SOLICITAÇÃO DE ALTERAÇÃO DO ADMINISTRADOR]';
-                    $posMarcadorAdmin = strpos($observacoesCompletas, $marcadorAdmin);
-                    $solicitacaoAdmin = ($posMarcadorAdmin !== false)
-                        ? trim(substr($observacoesCompletas, $posMarcadorAdmin + strlen($marcadorAdmin)))
-                        : '';
-                    $observacoesUsuario = ($posMarcadorAdmin !== false)
-                        ? trim(substr($observacoesCompletas, 0, $posMarcadorAdmin))
-                        : trim($observacoesCompletas);
-                    $classe_status = $status_classes[$pedido['STATUSPEDIDO']] ?? 'status-ana';
-                ?>
-            <div class="pedido">
-                <div class="pedido-header">
-                    <strong>Pedido #<?= sprintf('%04d', $pedido['IDPEDIDO']) ?></strong>
-                    <div class="badges">
-                        <span class="<?= $classe_status ?>"><?= htmlspecialchars($pedido['STATUSPEDIDO']) ?></span>
-                        <?php if ($pedido['STATUSPEDIDO'] === 'Devolvido' || $pedido['STATUSPEDIDO'] === 'DEVOLVIDO'): ?>
-                            <span class="comprovante">Comprovante</span>
-                        <?php endif; ?>
+    <?php if (!empty($pedidos)): ?>
+      <div class="search-bar">
+        <input
+          type="text"
+          id="pesquisa"
+          placeholder="Pesquisar nos meus pedidos..."
+          onkeyup="filtrarPedidos()"
+        />
+      </div>
+
+      <?php foreach ($pedidos as $pedido): ?>
+        <?php
+          $idPedido = (int)$pedido['IDPEDIDO'];
+          $statusAtual = mb_strtolower(trim((string)$pedido['STATUSPEDIDO']), 'UTF-8');
+          $podeAlterar = ($statusAtual === 'pedido em alteração');
+          $podeCancelarPedido = in_array($statusAtual, ['pendente', 'pedido em análise', 'em análise', 'pedido aprovado'], true);
+
+          $observacoesCompletas = (string)($pedido['OBSERVACOES'] ?? '');
+          $marcadorAdmin = '[SOLICITAÇÃO DE ALTERAÇÃO DO ADMINISTRADOR]';
+          $posMarcadorAdmin = strpos($observacoesCompletas, $marcadorAdmin);
+          $solicitacaoAdmin = ($posMarcadorAdmin !== false)
+              ? trim(substr($observacoesCompletas, $posMarcadorAdmin + strlen($marcadorAdmin)))
+              : '';
+          $observacoesUsuario = ($posMarcadorAdmin !== false)
+              ? trim(substr($observacoesCompletas, 0, $posMarcadorAdmin))
+              : trim($observacoesCompletas);
+
+          $classeStatus = classeStatusPedido($pedido['STATUSPEDIDO'] ?? '');
+          $textoStatus = textoStatusPedido($pedido['STATUSPEDIDO'] ?? '');
+          $totalItens = (int)$pedido['TOTAL_ITENS'];
+          $temDevolucaoReal = !empty($pedido['DATA_DEVOLUCAO']) && strpos((string)$pedido['DATA_DEVOLUCAO'], '0000-00-00') !== 0;
+          $minDevolucaoInicial = dataParaInput($pedido['DATA_RETIRADA'] ?? '') ?: date('Y-m-d');
+        ?>
+        <div class="pedido pedido-item <?= $podeAlterar ? 'aberto' : '' ?>" id="pedido-<?= $idPedido ?>">
+          <div class="pedido-resumo" onclick="alternarPedido(<?= $idPedido ?>)">
+            <div class="card-topo">
+              <div class="topo-badges">
+                <span class="status-badge status-<?= h($classeStatus) ?>">
+                  Status: <?= h($textoStatus) ?>
+                </span>
+                <?php if ($classeStatus === 'devolvido'): ?>
+                  <span class="status-badge badge-comprovante">Comprovante</span>
+                <?php endif; ?>
+              </div>
+              <span class="indicador-expansao">
+                <?= $totalItens ?> <?= $totalItens === 1 ? 'item' : 'itens' ?>
+                <span class="seta-expansao">▾</span>
+              </span>
+            </div>
+
+            <div class="pedido-linha">
+              <div class="info">
+                <span class="nome">Pedido #<?= sprintf('%04d', $idPedido) ?></span>
+                <span class="contato">Solicitado em: <?= formatarDataBR($pedido['DATA_PEDIDO'] ?? null) ?></span>
+                <?php if ($podeAlterar): ?>
+                  <span class="contato" style="color: #7a4d00; font-weight: 600;">Alteração solicitada pelo administrador</span>
+                <?php endif; ?>
+
+                <div class="acoes-card">
+                  <button
+                    type="button"
+                    class="btn btn-toggle-detalhes"
+                    onclick="event.stopPropagation(); alternarPedido(<?= $idPedido ?>)">
+                    <?= $podeAlterar ? 'Ocultar detalhes' : 'Ver detalhes' ?>
+                  </button>
+
+                  <?php if ($podeCancelarPedido): ?>
+                    <button
+                      type="button"
+                      class="btn-cancelar-pedido"
+                      onclick="event.stopPropagation(); abrirCancelar(<?= $idPedido ?>)">
+                      Cancelar pedido
+                    </button>
+                  <?php endif; ?>
+                </div>
+              </div>
+
+              <div class="extra">
+                <p>
+                  <span class="label">Componentes:</span>
+                  <?= h($pedido['COMPONENTES_LISTA'] ?: 'Nenhum componente') ?>
+                </p>
+                <p>
+                  <span class="label">Retirada:</span>
+                  <?= formatarDataBR($pedido['DATA_RETIRADA'] ?? null) ?>
+                </p>
+                <p>
+                  <span class="label"><?= $temDevolucaoReal ? 'Devolução real:' : 'Devolução prevista:' ?></span>
+                  <?= $temDevolucaoReal ? formatarDataBR($pedido['DATA_DEVOLUCAO']) : formatarDataBR($pedido['DATA_PREVIADEV'] ?? null) ?>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pedido-detalhes">
+            <div class="detalhes-cabecalho">
+              Detalhes completos — Pedido #<?= sprintf('%04d', $idPedido) ?>
+            </div>
+
+            <?php if ($podeAlterar): ?>
+              <div class="aviso-alteracao">
+                <strong>O administrador solicitou uma alteração neste pedido:</strong>
+                <?= $solicitacaoAdmin !== '' ? nl2br(h($solicitacaoAdmin)) : 'Revise os dados do pedido e envie as alterações solicitadas.' ?>
+              </div>
+            <?php endif; ?>
+
+            <form method="POST" class="form-alteracao-pedido">
+              <input type="hidden" name="acao" value="enviar_alteracao">
+              <input type="hidden" name="idpedido" value="<?= $idPedido ?>">
+              <input type="hidden" name="pagina" value="<?= (int)$pagina ?>">
+
+              <div class="evento-card">
+                <div class="evento-grid">
+                  <div class="campo-bloco">
+                    <span class="label">Data do pedido:</span>
+                    <p><?= formatarDataBR($pedido['DATA_PEDIDO'] ?? null) ?></p>
+                  </div>
+
+                  <div class="campo-bloco">
+                    <span class="label">Quantidade total:</span>
+                    <p class="visualizacao"><?= $totalItens ?> <?= $totalItens === 1 ? 'item' : 'itens' ?></p>
+                    <?php if ($podeAlterar): ?>
+                      <div class="campo-edicao quantidade-total-atualizada" aria-live="polite">
+                        Quantidade total na edição: <?= $totalItens ?> <?= $totalItens === 1 ? 'item' : 'itens' ?>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+
+                  <div class="campo-bloco">
+                    <span class="label">Data de retirada:</span>
+                    <p class="visualizacao"><?= formatarDataBR($pedido['DATA_RETIRADA'] ?? null) ?></p>
+                    <?php if ($podeAlterar): ?>
+                      <div class="campo-edicao">
+                        <input type="date" name="data_retirada" value="<?= h(dataParaInput($pedido['DATA_RETIRADA'] ?? '')) ?>" min="<?= date('Y-m-d') ?>" required>
+                        <small class="ajuda-edicao">A data de retirada deve ser hoje ou uma data futura.</small>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+
+                  <div class="campo-bloco">
+                    <span class="label">Data de devolução:</span>
+                    <p class="visualizacao">
+                      <?php
+                        if ($temDevolucaoReal) {
+                            echo formatarDataBR($pedido['DATA_DEVOLUCAO']) . ' (Real)';
+                        } else {
+                            echo formatarDataBR($pedido['DATA_PREVIADEV'] ?? null) . ' (Prevista)';
+                        }
+                      ?>
+                    </p>
+                    <?php if ($podeAlterar): ?>
+                      <div class="campo-edicao">
+                        <input type="date" name="data_prevista" value="<?= h(dataParaInput($pedido['DATA_PREVIADEV'] ?? '')) ?>" min="<?= h($minDevolucaoInicial) ?>" required>
+                        <small class="ajuda-edicao">A devolução pode ser no mesmo dia da retirada ou em uma data posterior.</small>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+
+                  <div class="campo-bloco">
+                    <span class="label">Estado do componente devolvido:</span>
+                    <p><?= h($pedido['ESTADO_COMPONENTE'] ?? $pedido['ESTADO_DEV'] ?? '—') ?></p>
+                  </div>
+                </div>
+
+                <div class="evento-textos">
+                  <div class="campo-bloco">
+                    <span class="label">Justificativa:</span>
+                    <p class="visualizacao"><?= trim((string)($pedido['JUSTIFICATIVA'] ?? '')) !== '' ? nl2br(h($pedido['JUSTIFICATIVA'])) : '—' ?></p>
+                    <?php if ($podeAlterar): ?>
+                      <div class="campo-edicao">
+                        <textarea name="justificativa" required><?= h($pedido['JUSTIFICATIVA'] ?? '') ?></textarea>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+
+                  <div class="campo-bloco">
+                    <span class="label">Observações:</span>
+                    <p class="visualizacao"><?= $observacoesUsuario !== '' ? nl2br(h($observacoesUsuario)) : 'Nenhuma observação registrada.' ?></p>
+                    <?php if ($podeAlterar): ?>
+                      <div class="campo-edicao">
+                        <textarea name="observacoes" placeholder="Acrescente ou atualize suas observações..."><?= h($observacoesUsuario) ?></textarea>
+                        <small class="ajuda-edicao">A solicitação escrita pelo administrador será mantida no pedido.</small>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+                </div>
+
+                <div class="bloco-componentes">
+                  <strong>Componentes e quantidades:</strong>
+
+                  <div class="visualizacao">
+                    <?php if (!empty($pedido['ITENS'])): ?>
+                      <?php foreach ($pedido['ITENS'] as $item): ?>
+                        <p class="componente-historico">
+                          <?= h($item['NOME']) ?> — Quantidade: <?= (int)$item['QUANTIDADE'] ?>
+                        </p>
+                      <?php endforeach; ?>
+                    <?php else: ?>
+                      <p class="componente-historico">Nenhum componente registrado neste pedido.</p>
+                    <?php endif; ?>
+                  </div>
+
+                  <?php if ($podeAlterar): ?>
+                    <div class="campo-edicao">
+                      <div class="lista-componentes">
+                        <?php foreach ($pedido['ITENS'] as $item): ?>
+                          <div class="linha-componente">
+                            <select name="idcomp[]" required>
+                              <option value="">Selecione um componente</option>
+                              <?php foreach ($componentesCatalogo as $opcao): ?>
+                                <option value="<?= (int)$opcao['IDCOMP'] ?>" data-estoque="<?= (int)$opcao['QUANTIDADE'] ?>" <?= (int)$opcao['IDCOMP'] === (int)$item['IDCOMP'] ? 'selected' : '' ?>><?= h($opcao['NOME']) ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                            <input type="number" name="quantidade[]" min="1" max="<?= (int)$item['ESTOQUE_DISPONIVEL'] ?>" step="1" value="<?= (int)$item['QUANTIDADE'] ?>" required aria-label="Quantidade">
+                            <button type="button" class="btn-remover-componente" onclick="removerComponente(this)">Remover</button>
+                            <small class="estoque-disponivel">Estoque disponível: <?= (int)$item['ESTOQUE_DISPONIVEL'] ?> <?= (int)$item['ESTOQUE_DISPONIVEL'] === 1 ? 'unidade' : 'unidades' ?></small>
+                          </div>
+                        <?php endforeach; ?>
+                      </div>
+                      <button type="button" class="btn-adicionar-componente" onclick="adicionarComponente(this)">+ Adicionar componente</button>
+                      <small class="ajuda-edicao">O limite de cada componente é a quantidade disponível em estoque.</small>
                     </div>
+                  <?php endif; ?>
                 </div>
 
                 <?php if ($podeAlterar): ?>
-                    <div class="aviso-alteracao">
-                        <strong>O administrador solicitou uma alteração neste pedido:</strong>
-                        <?= $solicitacaoAdmin !== '' ? nl2br(htmlspecialchars($solicitacaoAdmin)) : 'Revise os dados do pedido e envie as alterações solicitadas.' ?>
+                  <div class="acoes-pedido">
+                    <button type="button" class="btn-alterar-pedido" onclick="ativarEdicao(this)">Alterar pedido</button>
+                    <div class="acoes-edicao">
+                      <button type="submit" class="btn-enviar-alteracao" onclick="return confirm('Enviar as alterações para o administrador analisar?')">Enviar para análise</button>
+                      <button type="button" class="btn-cancelar-edicao" onclick="cancelarEdicao(this)">Cancelar edição</button>
                     </div>
+                  </div>
                 <?php endif; ?>
+              </div>
+            </form>
+          </div>
+        </div>
+      <?php endforeach; ?>
 
-                <form method="POST" class="form-alteracao-pedido">
-                    <input type="hidden" name="acao" value="enviar_alteracao">
-                    <input type="hidden" name="idpedido" value="<?= (int)$pedido['IDPEDIDO'] ?>">
-                    <input type="hidden" name="pagina" value="<?= (int)$pagina ?>">
-
-                    <div class="grid">
-                        <div>
-                            <label>Componentes</label>
-                            <div class="info visualizacao"><?= htmlspecialchars($pedido['COMPONENTES_LISTA'] ?? 'Nenhum componente') ?></div>
-                            <?php if ($podeAlterar): ?>
-                                <div class="campo-edicao">
-                                    <div class="lista-componentes">
-                                        <?php foreach ($pedido['ITENS'] as $item): ?>
-                                            <div class="linha-componente">
-                                                <select name="idcomp[]" required>
-                                                    <option value="">Selecione um componente</option>
-                                                    <?php foreach ($componentesCatalogo as $opcao): ?>
-                                                        <option value="<?= (int)$opcao['IDCOMP'] ?>" data-estoque="<?= (int)$opcao['QUANTIDADE'] ?>" <?= (int)$opcao['IDCOMP'] === (int)$item['IDCOMP'] ? 'selected' : '' ?>><?= htmlspecialchars($opcao['NOME']) ?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                                <input type="number" name="quantidade[]" min="1" max="<?= (int)$item['ESTOQUE_DISPONIVEL'] ?>" step="1" value="<?= (int)$item['QUANTIDADE'] ?>" required aria-label="Quantidade">
-                                                <button type="button" class="btn-remover-componente" onclick="removerComponente(this)">Remover</button>
-                                                <small class="estoque-disponivel">Estoque disponível: <?= (int)$item['ESTOQUE_DISPONIVEL'] ?> <?= (int)$item['ESTOQUE_DISPONIVEL'] === 1 ? 'unidade' : 'unidades' ?></small>
-                                            </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                    <button type="button" class="btn-adicionar-componente" onclick="adicionarComponente(this)">+ Adicionar componente</button>
-                                    <small class="ajuda-edicao">O limite de cada componente é a quantidade disponível em estoque.</small>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-
-                        <div>
-                            <label>Quantidade total</label>
-                            <div class="info visualizacao"><?= (int)$pedido['TOTAL_ITENS'] ?> <?= (int)$pedido['TOTAL_ITENS'] === 1 ? 'item' : 'itens' ?></div>
-                            <?php if ($podeAlterar): ?>
-                                <div class="info campo-edicao quantidade-total-atualizada" aria-live="polite">Quantidade total na edição: <?= (int)$pedido['TOTAL_ITENS'] ?> <?= (int)$pedido['TOTAL_ITENS'] === 1 ? 'item' : 'itens' ?></div>
-                            <?php endif; ?>
-                        </div>
-
-                        <div>
-                            <label>Data de retirada</label>
-                            <div class="info visualizacao"><?= formatarDataBR($pedido['DATA_RETIRADA'] ?? null) ?></div>
-                            <?php if ($podeAlterar): ?>
-                                <div class="campo-edicao">
-                                    <input type="date" name="data_retirada" value="<?= htmlspecialchars(dataParaInput($pedido['DATA_RETIRADA'] ?? '')) ?>" min="<?= date('Y-m-d') ?>" required>
-                                    <small class="ajuda-edicao">A data de retirada deve ser hoje ou uma data futura.</small>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-
-                        <div>
-                            <label>Data de devolução</label>
-                            <div class="info visualizacao">
-                                <?php
-                                    if (!empty($pedido['DATA_DEVOLUCAO']) && $pedido['DATA_DEVOLUCAO'] !== '0000-00-00') {
-                                        echo formatarDataBR($pedido['DATA_DEVOLUCAO']) . ' (Real)';
-                                    } else {
-                                        echo formatarDataBR($pedido['DATA_PREVIADEV'] ?? null) . ' (Prevista)';
-                                    }
-                                ?>
-                            </div>
-                            <?php if ($podeAlterar): ?>
-                                <div class="campo-edicao">
-                                    <input type="date" name="data_prevista" value="<?= htmlspecialchars(dataParaInput($pedido['DATA_PREVIADEV'] ?? '')) ?>" min="<?= date('Y-m-d', strtotime((dataParaInput($pedido['DATA_RETIRADA'] ?? '') ?: date('Y-m-d')) . ' +1 day')) ?>" required>
-                                    <small class="ajuda-edicao">A devolução deve ocorrer depois da data de retirada.</small>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-
-                        <div>
-                            <label>Estado do componente devolvido</label>
-                            <div class="info"><?= htmlspecialchars($pedido['ESTADO_COMPONENTE'] ?? $pedido['ESTADO_DEV'] ?? '—') ?></div>
-                        </div>
-
-                        <div>
-                            <label>Justificativa</label>
-                            <div class="info visualizacao"><?= htmlspecialchars($pedido['JUSTIFICATIVA'] ?? '—') ?></div>
-                            <?php if ($podeAlterar): ?>
-                                <textarea class="campo-edicao" name="justificativa" required><?= htmlspecialchars($pedido['JUSTIFICATIVA'] ?? '') ?></textarea>
-                            <?php endif; ?>
-                        </div>
-
-                        <div style="grid-column: span 2;">
-                            <label>Observações</label>
-                            <div class="info visualizacao"><?= $observacoesUsuario !== '' ? nl2br(htmlspecialchars($observacoesUsuario)) : 'Nenhuma observação registrada.' ?></div>
-                            <?php if ($podeAlterar): ?>
-                                <textarea class="campo-edicao" name="observacoes" placeholder="Acrescente ou atualize suas observações..."><?= htmlspecialchars($observacoesUsuario) ?></textarea>
-                                <small class="ajuda-edicao">A solicitação escrita pelo administrador será mantida no pedido.</small>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-
-                    <?php if ($podeAlterar): ?>
-                        <div class="acoes-pedido">
-                            <button type="button" class="btn-alterar-pedido" onclick="ativarEdicao(this)">Alterar pedido</button>
-                            <div class="acoes-edicao">
-                                <button type="submit" class="btn-enviar-alteracao" onclick="return confirm('Enviar as alterações para o administrador analisar?')">Enviar para análise</button>
-                                <button type="button" class="btn-cancelar-edicao" onclick="cancelarEdicao(this)">Cancelar</button>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-                </form>
-
-                <?php if (in_array($statusAtual, ['pendente', 'pedido em análise', 'em análise', 'pedido aprovado'], true)): ?>
-                    <div style="margin-top:14px; text-align:right;">
-                        <button type="button" class="btn-cancelar-pedido" onclick="abrirCancelar(<?= (int)$pedido['IDPEDIDO'] ?>)">Cancelar pedido</button>
-                    </div>
-                <?php endif; ?>
-            </div>
-<?php endforeach; ?>
-            <?php endif; ?>
-
-            <?php if ($totalPaginas > 1): ?>
+      <?php if ($totalPaginas > 1): ?>
         <div class="paginacao">
-          <!-- ANTERIOR -->
           <?php if ($pagina > 1): ?>
             <a href="?pagina=<?= $pagina - 1 ?>">&laquo; Anterior</a>
           <?php endif; ?>
 
-          <!-- NÚMEROS -->
           <?php for ($i = 1; $i <= $totalPaginas; $i++): ?>
             <?php if ($i == $pagina): ?>
               <span class="ativa"><?= $i ?></span>
-              <?php else: ?>
-                <a href="?pagina=<?= $i ?>">
-                  <?= $i ?>
-                </a>
+            <?php else: ?>
+              <a href="?pagina=<?= $i ?>"><?= $i ?></a>
             <?php endif; ?>
-
           <?php endfor; ?>
 
-          <!-- PRÓXIMA -->
           <?php if ($pagina < $totalPaginas): ?>
             <a href="?pagina=<?= $pagina + 1 ?>">Próxima &raquo;</a>
           <?php endif; ?>
-          </div>
+        </div>
       <?php endif; ?>
-    </section>
+
+    <?php else: ?>
+      <div class="sem-pedidos">
+        <h3>Nenhum pedido encontrado</h3>
+        <p>Você ainda não realizou nenhum pedido ou reserva.</p>
+      </div>
+    <?php endif; ?>
 
     <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
   </div>
 
   <!-- MODELO PARA ADICIONAR COMPONENTES DURANTE A EDIÇÃO -->
-    <template id="templateComponente">
-        <div class="linha-componente">
-            <select name="idcomp[]" required>
-                <option value="">Selecione um componente</option>
-                <?php foreach ($componentesCatalogo as $opcao): ?>
-                    <option value="<?= (int)$opcao['IDCOMP'] ?>" data-estoque="<?= (int)$opcao['QUANTIDADE'] ?>"><?= htmlspecialchars($opcao['NOME']) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <input type="number" name="quantidade[]" min="1" max="0" step="1" value="1" required aria-label="Quantidade">
-            <button type="button" class="btn-remover-componente" onclick="removerComponente(this)">Remover</button>
-            <small class="estoque-disponivel">Selecione um componente para ver o estoque disponível.</small>
-        </div>
-    </template>
+  <template id="templateComponente">
+    <div class="linha-componente">
+      <select name="idcomp[]" required>
+        <option value="">Selecione um componente</option>
+        <?php foreach ($componentesCatalogo as $opcao): ?>
+          <option value="<?= (int)$opcao['IDCOMP'] ?>" data-estoque="<?= (int)$opcao['QUANTIDADE'] ?>"><?= h($opcao['NOME']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <input type="number" name="quantidade[]" min="1" max="0" step="1" value="1" required aria-label="Quantidade">
+      <button type="button" class="btn-remover-componente" onclick="removerComponente(this)">Remover</button>
+      <small class="estoque-disponivel">Selecione um componente para ver o estoque disponível.</small>
+    </div>
+  </template>
 
-<!-- POPUP CANCELAR PEDIDO -->
+  <!-- POPUP CANCELAR PEDIDO -->
   <div class="modal-cancelar" id="modalCancelar">
-      <div class="modal-box">
-        <h3>Cancelar pedido <span id="numPedidoCancelar"></span></h3>
-        <p>Tem certeza? Se quiser, conte o motivo (opcional):</p>
+    <div class="modal-box">
+      <h3>Cancelar pedido <span id="numPedidoCancelar"></span></h3>
+      <p>Tem certeza? Se quiser, conte o motivo (opcional):</p>
 
-        <form method="POST">
-          <input type="hidden" name="acao" value="cancelar">
-          <input type="hidden" name="idpedido" id="idPedidoCancelar">
-                <input type="hidden" name="pagina" value="<?= (int)$pagina ?>">
+      <form method="POST">
+        <input type="hidden" name="acao" value="cancelar">
+        <input type="hidden" name="idpedido" id="idPedidoCancelar">
+        <input type="hidden" name="pagina" value="<?= (int)$pagina ?>">
 
-          <textarea name="motivo" maxlength="200" placeholder="Ex.: não preciso mais dos componentes..."></textarea>
+        <textarea name="motivo" maxlength="200" placeholder="Ex.: não preciso mais dos componentes..."></textarea>
 
-          <div class="botoes">
-            <button type="submit" class="btn-cancelar-pedido">Confirmar cancelamento</button>
-            <button type="button" class="btn-voltar-modal" onclick="fecharCancelar()">Voltar</button>
-          </div>
-        </form>
-      </div>
+        <div class="botoes">
+          <button type="submit" class="btn-cancelar-pedido">Confirmar cancelamento</button>
+          <button type="button" class="btn-secundario" onclick="fecharCancelar()">Voltar</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script>
-        function atualizarQuantidadeTotal(formulario) {
-            if (!formulario) return;
-            const saida = formulario.querySelector('.quantidade-total-atualizada');
-            if (!saida) return;
-            let total = 0;
-            formulario.querySelectorAll('.linha-componente').forEach(linha => {
-                const componente = linha.querySelector('select[name="idcomp[]"]');
-                const campo = linha.querySelector('input[name="quantidade[]"]');
-                if (componente && componente.value && campo) {
-                    total += Math.max(0, parseInt(campo.value, 10) || 0);
-                }
-            });
-            saida.textContent = 'Quantidade total na edição: ' + total + (total === 1 ? ' item' : ' itens');
+    function alternarPedido(id) {
+        const card = document.getElementById("pedido-" + id);
+        if (!card) return;
+        const aberto = card.classList.toggle("aberto");
+        const botao = card.querySelector(".btn-toggle-detalhes");
+        if (botao) {
+            botao.textContent = aberto ? "Ocultar detalhes" : "Ver detalhes";
         }
+    }
 
-        function atualizarLimiteEstoque(linha, avisar = false) {
-            const select = linha.querySelector('select[name="idcomp[]"]');
-            const quantidade = linha.querySelector('input[name="quantidade[]"]');
-            const textoEstoque = linha.querySelector('.estoque-disponivel');
-            if (!select || !quantidade) return;
+    function filtrarPedidos() {
+        const input = document.getElementById("pesquisa").value.toLowerCase();
+        document.querySelectorAll(".pedido-item").forEach(pedido => {
+            pedido.style.display = pedido.textContent.toLowerCase().includes(input) ? "block" : "none";
+        });
+    }
 
-            const opcao = select.options[select.selectedIndex];
-            const estoque = opcao && opcao.value ? parseInt(opcao.dataset.estoque || '0', 10) : 0;
-            quantidade.max = String(estoque);
-            quantidade.setCustomValidity('');
-
-            if (textoEstoque) {
-                textoEstoque.textContent = opcao && opcao.value
-                    ? 'Estoque disponível: ' + estoque + (estoque === 1 ? ' unidade' : ' unidades')
-                    : 'Selecione um componente para ver o estoque disponível.';
+    function atualizarQuantidadeTotal(formulario) {
+        if (!formulario) return;
+        const saida = formulario.querySelector('.quantidade-total-atualizada');
+        if (!saida) return;
+        let total = 0;
+        formulario.querySelectorAll('.linha-componente').forEach(linha => {
+            const componente = linha.querySelector('select[name="idcomp[]"]');
+            const campo = linha.querySelector('input[name="quantidade[]"]');
+            if (componente && componente.value && campo) {
+                total += Math.max(0, parseInt(campo.value, 10) || 0);
             }
+        });
+        saida.textContent = 'Quantidade total na edição: ' + total + (total === 1 ? ' item' : ' itens');
+    }
 
-            const valor = parseInt(quantidade.value || '0', 10);
-            if (opcao && opcao.value && valor > estoque) {
-                quantidade.setCustomValidity('O estoque disponível deste componente é de ' + estoque + ' unidade(s).');
-                if (avisar) {
-                    alert('A quantidade solicitada ultrapassa o estoque. O máximo disponível é ' + estoque + '.');
-                    quantidade.value = estoque > 0 ? String(estoque) : '';
-                    quantidade.setCustomValidity('');
-                }
-            } else if (opcao && opcao.value && estoque < 1) {
-                quantidade.setCustomValidity('Este componente está sem estoque. Escolha outro componente.');
+    function atualizarLimiteEstoque(linha, avisar = false) {
+        const select = linha.querySelector('select[name="idcomp[]"]');
+        const quantidade = linha.querySelector('input[name="quantidade[]"]');
+        const textoEstoque = linha.querySelector('.estoque-disponivel');
+        if (!select || !quantidade) return;
+
+        const opcao = select.options[select.selectedIndex];
+        const estoque = opcao && opcao.value ? parseInt(opcao.dataset.estoque || '0', 10) : 0;
+        quantidade.max = String(estoque);
+        quantidade.setCustomValidity('');
+
+        if (textoEstoque) {
+            textoEstoque.textContent = opcao && opcao.value
+                ? 'Estoque disponível: ' + estoque + (estoque === 1 ? ' unidade' : ' unidades')
+                : 'Selecione um componente para ver o estoque disponível.';
+        }
+
+        const valor = parseInt(quantidade.value || '0', 10);
+        if (opcao && opcao.value && valor > estoque) {
+            quantidade.setCustomValidity('O estoque disponível deste componente é de ' + estoque + ' unidade(s).');
+            if (avisar) {
+                alert('A quantidade solicitada ultrapassa o estoque. O máximo disponível é ' + estoque + '.');
+                quantidade.value = estoque > 0 ? String(estoque) : '';
+                quantidade.setCustomValidity('');
             }
+        } else if (opcao && opcao.value && estoque < 1) {
+            quantidade.setCustomValidity('Este componente está sem estoque. Escolha outro componente.');
         }
+    }
 
-        function configurarLinhaComponente(linha) {
-            const select = linha.querySelector('select[name="idcomp[]"]');
-            const quantidade = linha.querySelector('input[name="quantidade[]"]');
-            if (!select || !quantidade || linha.dataset.configurada === 'sim') return;
-            linha.dataset.configurada = 'sim';
+    function configurarLinhaComponente(linha) {
+        const select = linha.querySelector('select[name="idcomp[]"]');
+        const quantidade = linha.querySelector('input[name="quantidade[]"]');
+        if (!select || !quantidade || linha.dataset.configurada === 'sim') return;
+        linha.dataset.configurada = 'sim';
 
-            select.addEventListener('change', function () {
-                const lista = linha.closest('.lista-componentes');
-                const repetido = lista && Array.from(lista.querySelectorAll('select[name="idcomp[]"]'))
-                    .some(outro => outro !== select && outro.value && outro.value === select.value);
-                if (repetido) {
-                    alert('Esse componente já foi adicionado. Altere a quantidade na linha existente.');
-                    select.value = '';
-                }
-                atualizarLimiteEstoque(linha, true);
-                atualizarQuantidadeTotal(linha.closest('.form-alteracao-pedido'));
-            });
-
-            quantidade.addEventListener('input', function () {
-                atualizarLimiteEstoque(linha);
-                atualizarQuantidadeTotal(linha.closest('.form-alteracao-pedido'));
-            });
-            atualizarLimiteEstoque(linha);
-        }
-
-        function ativarEdicao(botao) {
-            const formulario = botao.closest('.form-alteracao-pedido');
-            if (formulario) formulario.classList.add('editando');
-        }
-
-        function cancelarEdicao(botao) {
-            const formulario = botao.closest('.form-alteracao-pedido');
-            if (!formulario) return;
-            formulario.reset();
-            formulario.classList.remove('editando');
-            formulario.querySelectorAll('.linha-componente').forEach(linha => atualizarLimiteEstoque(linha));
-            atualizarMinimoDevolucao(formulario);
-            atualizarQuantidadeTotal(formulario);
-        }
-
-        function adicionarComponente(botao) {
-            const formulario = botao.closest('.form-alteracao-pedido');
-            const modelo = document.getElementById('templateComponente');
-            const lista = formulario ? formulario.querySelector('.lista-componentes') : null;
-            if (!lista || !modelo) return;
-            lista.appendChild(modelo.content.cloneNode(true));
-            configurarLinhaComponente(lista.lastElementChild);
-            atualizarQuantidadeTotal(formulario);
-        }
-
-        function removerComponente(botao) {
-            const lista = botao.closest('.lista-componentes');
-            if (!lista) return;
-            if (lista.querySelectorAll('.linha-componente').length <= 1) {
-                alert('O pedido precisa ter pelo menos um componente.');
-                return;
+        select.addEventListener('change', function () {
+            const lista = linha.closest('.lista-componentes');
+            const repetido = lista && Array.from(lista.querySelectorAll('select[name="idcomp[]"]'))
+                .some(outro => outro !== select && outro.value && outro.value === select.value);
+            if (repetido) {
+                alert('Esse componente já foi adicionado. Altere a quantidade na linha existente.');
+                select.value = '';
             }
-            const formulario = botao.closest('.form-alteracao-pedido');
-            botao.closest('.linha-componente').remove();
-            atualizarQuantidadeTotal(formulario);
-        }
-
-          function atualizarMinimoDevolucao(formulario) {
-            const retirada = formulario.querySelector('input[name="data_retirada"]');
-            const devolucao = formulario.querySelector('input[name="data_prevista"]');
-            if (!retirada || !devolucao) return;
-
-            if (retirada.value) {
-                const partes = retirada.value.split('-').map(Number);
-                const diaSeguinte = new Date(partes[0], partes[1] - 1, partes[2]);
-                diaSeguinte.setDate(diaSeguinte.getDate() + 1);
-                devolucao.min = diaSeguinte.getFullYear() + '-' +
-                    String(diaSeguinte.getMonth() + 1).padStart(2, '0') + '-' +
-                    String(diaSeguinte.getDate()).padStart(2, '0');
-                if (devolucao.value && devolucao.value <= retirada.value) devolucao.value = '';
-            }
-        }
-
-        document.querySelectorAll('.form-alteracao-pedido').forEach(formulario => {
-            formulario.querySelectorAll('.linha-componente').forEach(configurarLinhaComponente);
-            atualizarQuantidadeTotal(formulario);
-            atualizarMinimoDevolucao(formulario);
-
-            const campoRetirada = formulario.querySelector('input[name="data_retirada"]');
-            campoRetirada.addEventListener('change', () => atualizarMinimoDevolucao(formulario));
-
-            formulario.addEventListener('submit', function (evento) {
-                const retirada = this.querySelector('input[name="data_retirada"]').value;
-                const devolucao = this.querySelector('input[name="data_prevista"]').value;
-                if (!retirada || retirada < '<?= date('Y-m-d') ?>') {
-                    evento.preventDefault();
-                    alert('A data de retirada não pode ser anterior a hoje.');
-                    return;
-                }
-                if (!devolucao || devolucao <= retirada) {
-                    evento.preventDefault();
-                    alert('A data prevista de devolução deve ser posterior à data de retirada.');
-                    return;
-                }
-                for (const campo of this.querySelectorAll('input[name="quantidade[]"]')) {
-                    if (!campo.checkValidity()) {
-                        evento.preventDefault();
-                        campo.reportValidity();
-                        return;
-                    }
-                }
-            });
+            atualizarLimiteEstoque(linha, true);
+            atualizarQuantidadeTotal(linha.closest('.form-alteracao-pedido'));
         });
 
-      function abrirCancelar(id) {
-          document.getElementById("idPedidoCancelar").value = id;
-          document.getElementById("numPedidoCancelar").innerText = "#" + String(id).padStart(4, "0");
-          document.getElementById("modalCancelar").style.display = "flex";
-      }
+        quantidade.addEventListener('input', function () {
+            atualizarLimiteEstoque(linha);
+            atualizarQuantidadeTotal(linha.closest('.form-alteracao-pedido'));
+        });
+        atualizarLimiteEstoque(linha);
+    }
 
-      function fecharCancelar() {
-          document.getElementById("modalCancelar").style.display = "none";
-      }
+    function ativarEdicao(botao) {
+        const formulario = botao.closest('.form-alteracao-pedido');
+        if (formulario) formulario.classList.add('editando');
+    }
 
-      document.getElementById("modalCancelar").addEventListener("click",  function (e) {
-          if (e.target === this) fecharCancelar();
-      });
-      
-      document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape") fecharCancelar();
-      });
+    function cancelarEdicao(botao) {
+        const formulario = botao.closest('.form-alteracao-pedido');
+        if (!formulario) return;
+        formulario.reset();
+        formulario.classList.remove('editando');
+        formulario.querySelectorAll('.linha-componente').forEach(linha => atualizarLimiteEstoque(linha));
+        atualizarMinimoDevolucao(formulario);
+        atualizarQuantidadeTotal(formulario);
+    }
+
+    function adicionarComponente(botao) {
+        const formulario = botao.closest('.form-alteracao-pedido');
+        const modelo = document.getElementById('templateComponente');
+        const lista = formulario ? formulario.querySelector('.lista-componentes') : null;
+        if (!lista || !modelo) return;
+        lista.appendChild(modelo.content.cloneNode(true));
+        configurarLinhaComponente(lista.lastElementChild);
+        atualizarQuantidadeTotal(formulario);
+    }
+
+    function removerComponente(botao) {
+        const lista = botao.closest('.lista-componentes');
+        if (!lista) return;
+        if (lista.querySelectorAll('.linha-componente').length <= 1) {
+            alert('O pedido precisa ter pelo menos um componente.');
+            return;
+        }
+        const formulario = botao.closest('.form-alteracao-pedido');
+        botao.closest('.linha-componente').remove();
+        atualizarQuantidadeTotal(formulario);
+    }
+
+    function atualizarMinimoDevolucao(formulario) {
+        const retirada = formulario.querySelector('input[name="data_retirada"]');
+        const devolucao = formulario.querySelector('input[name="data_prevista"]');
+        if (!retirada || !devolucao) return;
+
+        if (retirada.value) {
+            devolucao.min = retirada.value;
+            if (devolucao.value && devolucao.value < retirada.value) {
+                devolucao.value = retirada.value;
+            }
+        } else {
+            devolucao.removeAttribute('min');
+        }
+    }
+
+    document.querySelectorAll('.form-alteracao-pedido').forEach(formulario => {
+        formulario.querySelectorAll('.linha-componente').forEach(configurarLinhaComponente);
+        atualizarQuantidadeTotal(formulario);
+        atualizarMinimoDevolucao(formulario);
+
+        const campoRetirada = formulario.querySelector('input[name="data_retirada"]');
+        if (campoRetirada) {
+            campoRetirada.addEventListener('change', () => atualizarMinimoDevolucao(formulario));
+        }
+
+        formulario.addEventListener('submit', function (evento) {
+            const campoRet = this.querySelector('input[name="data_retirada"]');
+            const campoDev = this.querySelector('input[name="data_prevista"]');
+            if (!campoRet || !campoDev) return;
+
+            const retirada = campoRet.value;
+            const devolucao = campoDev.value;
+            if (!retirada || retirada < '<?= date('Y-m-d') ?>') {
+                evento.preventDefault();
+                alert('A data de retirada não pode ser anterior a hoje.');
+                return;
+            }
+            if (!devolucao || devolucao < retirada) {
+                evento.preventDefault();
+                alert('A data prevista de devolução não pode ser anterior à data de retirada.');
+                return;
+            }
+            for (const campo of this.querySelectorAll('input[name="quantidade[]"]')) {
+                if (!campo.checkValidity()) {
+                    evento.preventDefault();
+                    campo.reportValidity();
+                    return;
+                }
+            }
+        });
+    });
+
+    function abrirCancelar(id) {
+        document.getElementById("idPedidoCancelar").value = id;
+        document.getElementById("numPedidoCancelar").innerText = "#" + String(id).padStart(4, "0");
+        document.getElementById("modalCancelar").style.display = "flex";
+    }
+
+    function fecharCancelar() {
+        document.getElementById("modalCancelar").style.display = "none";
+    }
+
+    document.getElementById("modalCancelar").addEventListener("click", function (e) {
+        if (e.target === this) fecharCancelar();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") fecharCancelar();
+    });
   </script>
 </body>
 </html>

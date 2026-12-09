@@ -21,13 +21,13 @@ move_uploaded_file($_FILES['imagem']['tmp_name'], $caminho);
 // validação simples
 if ($nome && $descricao && $quantidade) {
 
-   $sql = "INSERT INTO componente
+   $sql = "INSERT INTO COMPONENTE
 (nome, descricao, quantidade, categoria, imagem)
 VALUES 
 ('$nome', '$descricao', '$quantidade', '$categoria', '$imagem')";
 
     if ($conn->query($sql)) {
-        echo "✅ Componente cadastrado com sucesso!";
+        echo "Componente cadastrado com sucesso!";
          header("Location: painel_componentes.php");
     exit();
     } else {
@@ -35,7 +35,7 @@ VALUES
     }
 
 } else {
-    echo "⚠️ Preencha todos os campos!";
+    echo "Preencha todos os campos!";
 }
 
 $conn->close();

@@ -130,7 +130,7 @@ $result = mysqli_query($conexao, $sql);
         display: flex;
         align-items: center;
         gap: 15px;
-    }  
+    }
 
     .logo img {
         height: 50px;
@@ -163,120 +163,6 @@ $result = mysqli_query($conexao, $sql);
         color: #006d77;
     }
 
-    h2 {
-        text-align: center;
-        color: #006d77;
-        font-size: 24px;
-        margin-bottom: 20px;
-        font-weight: 800;
-    }
-
-    /* LISTA DE PEDIDOS */
-    .pedido {
-        width: 92%;
-        max-width: 860px;
-        background: white;
-        border-radius: 12px;
-        padding: 16px;
-        margin: 16px auto;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-    }
-
-    .pedido img {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 2px solid #006d77;
-    }
-
-    .info {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .info .nome {
-        font-size: 17px;
-        font-weight: 700;
-        color: #006d77;
-    }
-
-    .info .contato {
-        font-size: 14px;
-        color: #666;
-    }
-
-    .extra {
-        margin-left: auto;
-        text-align: right;
-        font-size: 14px;
-    }
-
-    .label {
-        font-weight: 700;
-        color: #006d77;
-    }
-
-    .btn {
-    background: #00c2c7;
-    color: #003F47;
-    font-size: 16px;
-    font-weight: 700;
-    padding: 8px 22px;
-    border-radius: 19px;
-    border: 2px solid #00c2c7;
-    cursor: pointer;
-    margin-top: 14px; 
-
-}
-
-.btn:hover {
-    background: #006d77;
-    color: #e5ffff;
-     border: 2px solid #006d77;
-}
-
-    /* RODAPÉ */
-    footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #666;
-        text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
-    }
-    .sem-pedidos{
-    background:white;
-    width:100%;
-    max-width:700px;
-    margin:40px auto;
-    padding:40px 30px;
-    border-radius:20px;
-    text-align:center;
-    box-shadow:0 4px 12px rgba(0,0,0,0.08);
-}
-
-.sem-pedidos h3{
-    color:#006d77;
-    font-size:30px;
-    margin-bottom:10px;
-}
-
-.sem-pedidos p{
-    color:#666;
-    font-size:17px;
-    margin-bottom:25px;
-}
-
-.sem-pedidos img{
-    width:100%;
-    max-width:320px;
-    height:auto;
-    opacity:0.95;
-}
-
     /* SUB NAV */
     .subnav {
         position: fixed;
@@ -307,10 +193,43 @@ $result = mysqli_query($conexao, $sql);
         color: white;
     }
 
+    /* CONTAINER E TÍTULO */
+    .container {
+        width: 100%;
+        padding: 8px 18px;
+        flex: 1;
+    }
+
+    h2 {
+        text-align: center;
+        color: #006d77;
+        font-size: 24px;
+        margin-bottom: 20px;
+        font-weight: 800;
+    }
+
+    /* BARRA DE PESQUISA */
+    .search-bar {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 22px;
+    }
+
+    .search-bar input {
+        width: 90%;
+        max-width: 500px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 2px solid #006d77;
+        font-size: 15px;
+        outline: none;
+        background: white;
+    }
+
     /* MENSAGENS */
     .msg {
-        width: 90%;
-        max-width: 750px;
+        width: 92%;
+        max-width: 860px;
         margin: 0 auto 18px auto;
         padding: 12px 16px;
         border-radius: 10px;
@@ -322,21 +241,175 @@ $result = mysqli_query($conexao, $sql);
     .msg.sucesso { background: honeydew; border: 1px solid green; color: green; }
     .msg.erro    { background: mistyrose; border: 1px solid red; color: red; }
     .msg.aviso   { background: #fff3e6; border: 1px solid #b35a00; color: #8a4500; }
+    .msg.info    { background: #ffffff; border: 2px solid #006d77; color: #006d77; }
+
+    /* CARD PADRÃO (MESMO VISUAL DO AVALIAR PEDIDOS) */
+    .pedido {
+        width: 92%;
+        max-width: 860px;
+        background: white;
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 16px auto;
+        box-shadow: 0 2px 8px rgba(0, 109, 119, 0.08);
+        border: 2px solid transparent;
+        transition: border-color 0.15s ease;
+    }
+
+    .pedido-linha {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .info .nome {
+        font-size: 17px;
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .info .contato {
+        font-size: 14px;
+        color: #666;
+        overflow-wrap: anywhere;
+    }
+
+    .extra {
+        margin-left: auto;
+        text-align: right;
+        font-size: 14px;
+        max-width: 55%;
+    }
+
+    .extra p {
+        margin: 4px 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .label {
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .acoes-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .btn {
+        background: #00c2c7;
+        color: #003F47;
+        font-size: 15px;
+        font-weight: 700;
+        padding: 8px 22px;
+        border-radius: 19px;
+        border: 2px solid #00c2c7;
+        cursor: pointer;
+    }
+
+    .btn:hover {
+        background: #006d77;
+        color: #e5ffff;
+        border: 2px solid #006d77;
+    }
+
+    /* TOPO DE STATUS DENTRO DO CARD */
+    .card-topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5f5f4;
+    }
+
+    .status-badge {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 8px;
+    }
+
+    /* ESTADO VAZIO */
+    .sem-pedidos {
+        background: white;
+        width: 92%;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 40px 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .sem-pedidos h3 {
+        color: #006d77;
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .sem-pedidos p {
+        color: #666;
+        font-size: 17px;
+        margin-bottom: 10px;
+    }
+
+    /* RODAPÉ */
+    footer {
+        font-size: 12px;
+        color: #666;
+        text-align: center;
+        margin-top: 25px;
+        margin-bottom: 25px;
+    }
+
+    @media (max-width: 680px) {
+        header {
+            padding: 0 16px;
+        }
+        .pedido-linha {
+            flex-direction: column;
+        }
+        .extra {
+            margin-left: 0;
+            text-align: left;
+            max-width: 100%;
+            width: 100%;
+            border-top: 1px solid #e5f5f4;
+            padding-top: 10px;
+        }
+    }
 </style>
 </head>
 <body>
 <!-- HEADER -->
-    <header>
-        <div class="logo">
+<header>
+    <div class="logo">
         <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
-        </div>
-        <nav class="menu-superior">
-            <a href="index_adm.php">Início</a>
-            <a href="painel_pedidos.php" class="active">Pedidos</a>
-            <a href="paineladm.html">Painel ADM</a>
-            <a href="logout.php">Logout</a>
-        </nav>
-    </header>
+    </div>
+    <nav class="menu-superior">
+        <a href="index_adm.php">Início</a>
+        <a href="painel_pedidos.php" class="active">Pedidos</a>
+        <a href="paineladm.html">Painel ADM</a>
+        <a href="logout.php">Logout</a>
+    </nav>
+</header>
 
 <!-- SUB NAV -->
 <div class="subnav">
@@ -347,79 +420,89 @@ $result = mysqli_query($conexao, $sql);
 
 <!-- LISTAGEM -->
 <div class="container">
-   <h2>⚠️ Pedidos Pendentes para Análise</h2>
+    <h2>Pedidos Pendentes para Análise</h2>
 
-<?php if ($mensagem !== ""): ?>
-    <div class="msg <?= h($tipoMensagem) ?>"><?= h($mensagem) ?></div>
-<?php endif; ?>
+    <?php if ($mensagem !== ""): ?>
+        <div class="msg <?= h($tipoMensagem) ?>"><?= h($mensagem) ?></div>
+    <?php endif; ?>
 
-<?php if (mysqli_num_rows($result) > 0): ?>
-
-<?php while ($pedido = mysqli_fetch_assoc($result)): ?>
-
-<div class="pedido">
-
-    <div class="info">
-
-        <span class="nome">
-            <?= h($pedido['NOME']) ?>
-        </span>
-
-        <span class="contato">
-            📧 <?= h($pedido['EMAIL']) ?>
-        </span>
-
-        <span class="contato">
-            📱 <?= h($pedido['TELEFONE']) ?>
-        </span>
-
-        <button
-            class="btn"
-            onclick="location.href='painel_analisepedido.php?id=<?= (int)$pedido['IDPEDIDO'] ?>'">
-            Analisar
-        </button>
-
+    <div class="search-bar">
+        <input
+            type="text"
+            id="pesquisa"
+            placeholder="Pesquisar pedidos..."
+            onkeyup="filtrarPedidos()"
+        />
     </div>
 
-    <div class="extra">
+    <?php if (mysqli_num_rows($result) > 0): ?>
 
-        <p>
-            <span class="label">Pedido:</span>
-            #<?= (int)$pedido['IDPEDIDO'] ?>
-        </p>
+        <?php while ($pedido = mysqli_fetch_assoc($result)): ?>
+            <div class="pedido pedido-item">
+                <div class="pedido-linha">
+                    <div class="info">
+                        <span class="nome"><?= h($pedido['NOME']) ?></span>
+                        <span class="contato">📧 <?= h($pedido['EMAIL']) ?></span>
+                        <span class="contato">📱 <?= h($pedido['TELEFONE']) ?></span>
 
-        <p>
-            <span class="label">Componentes:</span>
-            <?= h($pedido['COMPONENTES'] ?: '—') ?>
-        </p>
+                        <div class="acoes-card">
+                            <button
+                                type="button"
+                                class="btn"
+                                onclick="location.href='painel_analisepedido.php?id=<?= (int)$pedido['IDPEDIDO'] ?>'">
+                                Analisar
+                            </button>
+                        </div>
+                    </div>
 
-        <p>
-            <span class="label">Retirada:</span>
-            <?= $pedido['DATA_RETIRADA'] ? dataBR($pedido['DATA_RETIRADA']) : "Não definida" ?>
-        </p>
+                    <div class="extra">
+                        <p>
+                            <span class="label">Pedido:</span>
+                            #<?= (int)$pedido['IDPEDIDO'] ?>
+                        </p>
+                        <p>
+                            <span class="label">Componentes:</span>
+                            <?= h($pedido['COMPONENTES'] ?: '—') ?>
+                        </p>
+                        <p>
+                            <span class="label">Retirada:</span>
+                            <?= $pedido['DATA_RETIRADA'] ? dataBR($pedido['DATA_RETIRADA']) : "Não definida" ?>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        <?php endwhile; ?>
 
-    </div>
+    <?php else: ?>
+        <div class="sem-pedidos">
+            <h3>Nenhum pedido pendente</h3>
+            <p>Todos os pedidos já foram analisados no momento.</p>
+        </div>
+    <?php endif; ?>
 
+    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 
-<?php endwhile; ?>
+<script>
+function semAcento(t) {
+    return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
-<?php else: ?>
+// true se TODAS as palavras digitadas aparecem no texto
+function combina(texto, digitado) {
+    const termos = semAcento(digitado.trim()).split(/\s+/).filter(Boolean);
+    const alvo = semAcento(texto);
+    return termos.every(t => alvo.includes(t));
+}
 
-<div class="sem-pedidos">
-
-    <h3>Nenhum pedido pendente</h3>
-
-    <p>
-        Todos os pedidos já foram analisados no momento.
-    </p>
-
-    <img src="imagens/sem_pedidos.png" alt=" Nenhum pedido">
-
-</div>
-
-<?php endif; ?>
-<footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
-</div>
+function filtrarPedidos() {
+    const digitado = document.getElementById("pesquisa").value;
+    document.querySelectorAll(".pedido-item").forEach(pedido => {
+        const nome = pedido.querySelector(".nome");
+        const texto = nome ? nome.textContent : "";
+        pedido.style.display = combina(texto, digitado) ? "block" : "none";
+    });
+}
+</script>
 </body>
 </html>

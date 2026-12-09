@@ -31,6 +31,70 @@ function erro_email(): string
     return (string) ($GLOBALS['ERRO_EMAIL'] ?? '');
 }
 
+// Procura a logo do DRAH para anexar no cabeçalho do e-mail (prioriza logo branca no fundo #006d77)
+function caminho_logo_email(): ?string
+{
+    $opcoes = [
+        __DIR__ . '/imagens/logo_branco.png',
+        __DIR__ . '/imagens/logo_laranja.png',
+    ];
+    foreach ($opcoes as $arquivo) {
+        if (is_file($arquivo)) {
+            return $arquivo;
+        }
+    }
+    return null;
+}
+
+// Monta o layout padrão dos e-mails do DRAH (centralizado + paleta ADM)
+function montar_html_email(string $titulo, string $conteudoHtml): string
+{
+    $tituloSeguro = htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8');
+    $blocoLogo = caminho_logo_email() !== null
+        ? '<img src="cid:logo_drah" alt="Logo DRAH" width="140" style="display:block; margin:0 auto; max-width:140px; height:auto; border:0;">'
+        : '<span style="font-size:24px; font-weight:bold; color:#ffffff; letter-spacing:2px;">DRAH</span>';
+
+    return '
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#b7edea" style="width:100%; background-color:#b7edea; margin:0; padding:28px 12px; font-family:Arial, Helvetica, sans-serif;">
+  <tr>
+    <td align="center" style="text-align:center;">
+      <table width="520" cellpadding="0" cellspacing="0" border="0" align="center" bgcolor="#ffffff" style="width:100%; max-width:520px; margin:0 auto; background-color:#ffffff; border:2px solid #006d77; border-radius:12px;">
+
+        <tr>
+          <td align="center" bgcolor="#006d77" style="background-color:#006d77; padding:24px 20px; text-align:center;">
+            ' . $blocoLogo . '
+          </td>
+        </tr>
+
+        <tr>
+          <td align="center" bgcolor="#ffffff" style="background-color:#ffffff; padding:30px 24px; text-align:center; color:#333333;">
+            <h2 style="margin:0 0 14px 0; font-size:22px; font-weight:bold; color:#006d77; text-align:center;">
+              ' . $tituloSeguro . '
+            </h2>
+            ' . $conteudoHtml . '
+          </td>
+        </tr>
+
+        <tr>
+          <td align="center" bgcolor="#f2fbfa" style="background-color:#f2fbfa; border-top:1px solid #cceeea; padding:18px 20px; text-align:center;">
+            <p style="margin:0 0 4px 0; font-size:13px; font-weight:bold; color:#006d77; text-align:center;">
+              Laboratório de Hardware
+            </p>
+            <p style="margin:0 0 4px 0; font-size:12px; color:#555555; text-align:center;">
+              Sistema de Devolução e Reserva de Aparelhos de Hardware
+            </p>
+            <p style="margin:0; font-size:12px; color:#666666; text-align:center;">
+              Contato: ' . htmlspecialchars(MAIL_FROM, ENT_QUOTES, 'UTF-8') . '
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>';
+}
+
 function enviar_email(string $para, string $assunto, string $html, string $texto): bool
 {
     $GLOBALS['ERRO_EMAIL'] = '';
@@ -67,6 +131,14 @@ function enviar_email(string $para, string $assunto, string $html, string $texto
         $mail->CharSet = 'UTF-8';
         $mail->setFrom(MAIL_FROM, MAIL_FROM_NAME);
         $mail->addAddress($para);
+
+        if (str_contains($html, 'cid:logo_drah')) {
+            $logo = caminho_logo_email();
+            if ($logo !== null) {
+                $mail->addEmbeddedImage($logo, 'logo_drah');
+            }
+        }
+
         $mail->isHTML(true);
         $mail->Subject = $assunto;
         $mail->Body    = $html;
@@ -107,11 +179,29 @@ function enviar_codigo(string $finalidade, string $email, string $assunto): stri
 
     $texto = "Seu código de verificação do DRAH é: $codigo. Ele vale por 2 horas e só pode ser usado uma vez. "
            . "Se você não solicitou, ignore este e-mail.";
-    $html  = '<div style="font-family:Arial,sans-serif;max-width:420px">'
-           . '<h2>DRAH</h2><p>Seu código de verificação é:</p>'
-           . '<p style="font-size:32px;font-weight:bold;letter-spacing:6px">' . $codigo . '</p>'
-           . '<p>Ele vale por <strong>2 horas</strong> e só pode ser usado <strong>uma vez</strong>.</p>'
-           . '<p style="color:#666;font-size:13px">Se você não solicitou este código, ignore este e-mail.</p></div>';
+
+    $conteudo = '
+            <p style="margin:0 0 22px 0; font-size:15px; line-height:22px; color:#333333; text-align:center;">
+              Use o código de 6 dígitos abaixo para continuar a operação no sistema:
+            </p>
+
+            <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px auto;">
+              <tr>
+                <td align="center" bgcolor="#e5fffa" style="background-color:#e5fffa; border:2px solid #00c2c7; border-radius:10px; padding:16px 32px; text-align:center;">
+                  <span style="font-size:34px; font-weight:bold; letter-spacing:8px; color:#006d77;">' . htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8') . '</span>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0 0 10px 0; font-size:14px; line-height:20px; color:#444444; text-align:center;">
+              Ele vale por <strong style="color:#006d77;">2 horas</strong> e só pode ser usado <strong style="color:#006d77;">uma vez</strong>.
+            </p>
+
+            <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
+              Se você não solicitou este código, ignore este e-mail com segurança.
+            </p>';
+
+    $html = montar_html_email('Código de Verificação', $conteudo);
 
     if (!enviar_email($email, $assunto, $html, $texto)) {
         unset($_SESSION[$chave]);
@@ -231,18 +321,36 @@ function enviar_link(string $tipo, string $email, array $dados, string $assunto,
         return 'falha';
     }
 
-    $linkSeguro = htmlspecialchars($link, ENT_QUOTES);
-    $botao      = htmlspecialchars($textoBotao);
+    $linkSeguro = htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
+    $botao      = htmlspecialchars($textoBotao, ENT_QUOTES, 'UTF-8');
     $texto = "$textoBotao: abra este link no navegador (vale por 2 horas): $link\n"
            . "Se você não fez essa solicitação, ignore este e-mail.";
-    $html  = '<div style="font-family:Arial,sans-serif;max-width:480px">'
-           . '<h2>DRAH</h2>'
-           . '<p>Clique no botão abaixo para confirmar seu e-mail:</p>'
-           . '<p><a href="' . $linkSeguro . '" style="display:inline-block;padding:14px 26px;background:#ff7f50;'
-           . 'color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">' . $botao . '</a></p>'
-           . '<p style="color:#666;font-size:13px">O link vale por <strong>2 horas</strong>. Se o botão não funcionar, '
-           . 'copie e cole este endereço no navegador:<br><span style="word-break:break-all">' . $linkSeguro . '</span></p>'
-           . '<p style="color:#666;font-size:13px">Se você não fez essa solicitação, ignore este e-mail.</p></div>';
+
+    $conteudo = '
+            <p style="margin:0 0 22px 0; font-size:15px; line-height:22px; color:#333333; text-align:center;">
+              Clique no botão abaixo para confirmar seu e-mail:
+            </p>
+
+            <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 24px auto;">
+              <tr>
+                <td align="center" bgcolor="#006d77" style="background-color:#006d77; border:2px solid #00c2c7; border-radius:8px; text-align:center;">
+                  <a href="' . $linkSeguro . '" style="display:inline-block; padding:14px 28px; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none;">
+                    ' . $botao . '
+                  </a>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0 0 12px 0; font-size:13px; line-height:20px; color:#555555; text-align:center;">
+              O link vale por <strong style="color:#006d77;">2 horas</strong>. Se o botão não funcionar, copie e cole este endereço no navegador:<br>
+              <a href="' . $linkSeguro . '" style="color:#006d77; word-break:break-all; text-decoration:underline;">' . $linkSeguro . '</a>
+            </p>
+
+            <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
+              Se você não fez essa solicitação, ignore este e-mail com segurança.
+            </p>';
+
+    $html = montar_html_email('Confirmação de E-mail', $conteudo);
 
     if (!enviar_email($email, $assunto, $html, $texto)) {
         return 'falha';

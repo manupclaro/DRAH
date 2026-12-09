@@ -906,7 +906,7 @@ $resultado = $conexao->query($sql);
                                     onclick="return confirm('Tem certeza que deseja desativar este usuário?')"
                                 >
 
-                                    🗑 Desativar
+                                     🗙 Desativar
 
                                 </button>
 

@@ -401,11 +401,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
           </div>
 
           <?php if (!empty($sucesso)): ?>
-            <div class="msg-sucesso">✅ <?= htmlspecialchars($sucesso) ?></div>
+            <div class="msg-sucesso"><?= htmlspecialchars($sucesso) ?></div>
           <?php endif; ?>
 
           <?php if (!empty($erro)): ?>
-            <div class="msg-erro">⚠️ <?= htmlspecialchars($erro) ?></div>
+            <div class="msg-erro"><?= htmlspecialchars($erro) ?></div>
           <?php endif; ?>
 
           <div class="grid-2">
@@ -430,7 +430,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                   pattern="[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)*(iffar\.edu\.br|iffarroupilha\.edu\.br)"
                   title="Use um e-mail institucional terminado em iffar.edu.br ou iffarroupilha.edu.br" required>
               <small id="emailAviso" style="color: red; display:none; font-size:13px;">
-                  O e-mail deve terminar em iffar.edu.br ou iffarroupilha.edu.br
+                  O e-mail deve terminar em iffar.edu.br ou aluno.iffar.edu.br
               </small>
 
             </div>
@@ -444,7 +444,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
          <div class="grid-2">
             <div>
-              <label for="currentPassword">Senha atual (necessária para alterar a senha)</label>
+              <label for="currentPassword">Senha atual</label>
               <div class="campo-senha">
                 <input id="currentPassword" name="currentPassword" type="password" placeholder="Digite sua senha atual" autocomplete="current-password">
                 <i class="fa-solid fa-eye ver-senha" onclick="mostrarSenha('currentPassword', this)"></i>

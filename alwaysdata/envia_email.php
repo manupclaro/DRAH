@@ -1,36 +1,113 @@
-$mail->SMTPAuth   = true;
+<?php
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
 
+// Se você usa Composer, mantenha a linha abaixo:
+require_once __DIR__ . '/vendor/autoload.php';
 
-        $mail->Username   = 'suporte.drah@gmail.com'; 
-        $mail->Username   = 'suporte.drah@gmail.com'; 
-$mail->Password   = 'Suporte.DRAH02'; 
+// Se você baixou o PHPMailer manualmente (sem Composer), comente a linha de cima
+// e descomente as 3 linhas abaixo ajustando o nome da pasta se necessário:
+// require_once __DIR__ . '/PHPMailer/src/Exception.php';
+// require_once __DIR__ . '/PHPMailer/src/PHPMailer.php';
+// require_once __DIR__ . '/PHPMailer/src/SMTP.php';
 
-$mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-$mail->Port       = 587;
-$mail->CharSet    = 'UTF-8';
+function enviarCodigoEmail($destinatario, $codigo) {
+    $mail = new PHPMailer(true);
 
+    try {
+        // Configurações do servidor SMTP (Gmail)
+        $mail->isSMTP();
+        $mail->Host       = 'smtp.gmail.com';
+        $mail->SMTPAuth   = true;
+        $mail->Username   = 'suporte.drah@gmail.com';
+        $mail->Password   = 'nulg gdda ybso bzvq'; // Senha de app de 16 letras do Google
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = 587;
+        $mail->CharSet    = 'UTF-8';
 
+        // Remetente e destinatário
         $mail->setFrom('suporte.drah@gmail.com', 'DRAH');
-        $mail->setFrom('suporte.drah@gmail.com', 'DRAH');
-$mail->addAddress($destinatario);
+        $mail->addAddress($destinatario);
 
+        // Troque para logo_branco.png se preferir mais contraste no fundo #006d77
+        $caminhoLogo = __DIR__ . '/imagens/logo_laranja.png';
+        if (file_exists($caminhoLogo)) {
+            $mail->addEmbeddedImage($caminhoLogo, 'logo_drah');
+            $blocoLogo = '<img src="cid:logo_drah" alt="Logo DRAH" width="140" style="display:block; margin:0 auto; max-width:140px; height:auto; border:0;">';
+        } else {
+            $blocoLogo = '<span style="font-size:24px; font-weight:bold; color:#ffffff; letter-spacing:2px;">DRAH</span>';
+        }
 
-@@ -37,8 +37,8 @@ function enviarCodigoEmail($destinatario, $codigo) {
+        $codigoSeguro = htmlspecialchars((string)$codigo, ENT_QUOTES, 'UTF-8');
 
-$mail->Body = '
-           <div style="font-family: Montserrat, Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; text-align: center;">
-                <img src="cid:logo_check" alt="Logo DRAH" style="max-width: 120px; margin-bottom: 20px;">
-                <h2 style="color: #333;">Código de Verificação</h2>
-                <img src="cid:logo_laranja.png" alt="logo_DRAH" style="max-width: 120px; margin-bottom: 20px;">
-                <h2 style="color: #333;">Código de Verificação de Conta</h2>
-               <p style="color: #555; font-size: 16px;">Use o código de 4 dígitos abaixo para continuar a operação no sistema:</p>
-               
-               <div style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #004aad; margin: 25px 0;">
-@@ -48,7 +48,7 @@ function enviarCodigoEmail($destinatario, $codigo) {
-               <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
-               
-               <footer style="font-size: 12px; color: #888;">
-                    <p><strong>Laboratório de Hardware</strong><br>Sistema de Devolução e Reserva de Aparelhos de Hardware</p>
-                   <p>Contato: suporte.drah@gmail.com</p>
-               </footer>
-           </div>
+        // Conteúdo do e-mail
+        $mail->isHTML(true);
+        $mail->Subject = 'Código de Verificação de Conta | DRAH';
+
+        $mail->Body = '
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#b7edea" style="width:100%; background-color:#b7edea; margin:0; padding:28px 12px; font-family:Arial, Helvetica, sans-serif;">
+  <tr>
+    <td align="center" style="text-align:center;">
+      <table width="520" cellpadding="0" cellspacing="0" border="0" align="center" bgcolor="#ffffff" style="width:100%; max-width:520px; margin:0 auto; background-color:#ffffff; border:2px solid #006d77; border-radius:12px;">
+        
+        <tr>
+          <td align="center" bgcolor="#006d77" style="background-color:#006d77; padding:24px 20px; text-align:center;">
+            ' . $blocoLogo . '
+          </td>
+        </tr>
+
+        <tr>
+          <td align="center" bgcolor="#ffffff" style="background-color:#ffffff; padding:30px 24px; text-align:center;">
+            <h2 style="margin:0 0 14px 0; font-size:22px; font-weight:bold; color:#006d77; text-align:center;">
+              Código de Verificação de Conta
+            </h2>
+
+            <p style="margin:0 0 22px 0; font-size:15px; line-height:22px; color:#333333; text-align:center;">
+              Use o código de 4 dígitos abaixo para continuar a operação no sistema:
+            </p>
+
+            <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px auto;">
+              <tr>
+                <td align="center" bgcolor="#e5fffa" style="background-color:#e5fffa; border:2px solid #00c2c7; border-radius:10px; padding:16px 32px; text-align:center;">
+                  <span style="font-size:34px; font-weight:bold; letter-spacing:8px; color:#006d77;">' . $codigoSeguro . '</span>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
+              Se você não solicitou este código, pode ignorar este e-mail com segurança.
+            </p>
+          </td>
+        </tr>
+
+        <tr>
+          <td align="center" bgcolor="#f2fbfa" style="background-color:#f2fbfa; border-top:1px solid #cceeea; padding:18px 20px; text-align:center;">
+            <p style="margin:0 0 4px 0; font-size:13px; font-weight:bold; color:#006d77; text-align:center;">
+              Laboratório de Hardware
+            </p>
+            <p style="margin:0 0 4px 0; font-size:12px; color:#555555; text-align:center;">
+              Sistema de Devolução e Reserva de Aparelhos de Hardware
+            </p>
+            <p style="margin:0; font-size:12px; color:#666666; text-align:center;">
+              Contato: suporte.drah@gmail.com
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>';
+
+        $mail->AltBody = "Código de Verificação de Conta - DRAH\n\n"
+            . "Use o código de 4 dígitos abaixo para continuar a operação no sistema: {$codigo}\n\n"
+            . "Laboratório de Hardware - Sistema de Devolução e Reserva de Aparelhos de Hardware\n"
+            . "Contato: suporte.drah@gmail.com";
+
+        $mail->send();
+        return true;
+    } catch (Exception $e) {
+        error_log("Erro ao enviar e-mail DRAH: {$mail->ErrorInfo}");
+        return false;
+    }
+}

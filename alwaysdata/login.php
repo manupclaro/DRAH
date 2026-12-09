@@ -258,18 +258,19 @@ $conexao->close();
     <?php
       $chaveOk = is_string($_GET['ok'] ?? null) ? $_GET['ok'] : '';
       $msgOk = [
-        'cadastro' => 'E-mail confirmado! Sua conta foi criada. Faça login.',
+        'cadastro' => 'E-mail confirmado!',
         'senha'    => 'Senha alterada com sucesso. Faça login com a nova senha.',
       ][$chaveOk] ?? '';
       if ($msgOk !== ''):
     ?>
-      <div class="ok">✅ <?= htmlspecialchars($msgOk) ?></div>
+<div class="ok"><?= htmlspecialchars($msgOk) ?></div>
     <?php endif; ?>
 
     <?php if (!empty($_GET['erro'])): ?>
-      <div class="erro">⚠️ <?= htmlspecialchars($_GET['erro']) ?></div>
+      <div class="erro"><?= htmlspecialchars($_GET['erro']) ?></div>
     <?php endif; ?>
 
+    
     <form method="POST" action="login.php">
       <input
         type="text"

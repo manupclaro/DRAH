@@ -81,6 +81,21 @@ function classeStatusHistorico($status) {
     if (str_contains($normalizado, 'cancel')) return 'cancelado';
     return 'analise';
 }
+
+function textoStatusHistorico($status) {
+    $normalizado = mb_strtolower(trim((string)$status), 'UTF-8');
+    if ($normalizado === '' ) return 'Não informado';
+    if (str_contains($normalizado, 'altera')) return 'Pedido em Alteração';
+    if (str_contains($normalizado, 'aprov')) return 'Pedido Aprovado';
+    if (str_contains($normalizado, 'retir')) return 'Pedido Retirado';
+    if (str_contains($normalizado, 'devolv')) return 'Pedido Devolvido';
+    if (str_contains($normalizado, 'recus')) return 'Pedido Recusado';
+    if (str_contains($normalizado, 'cancel')) return 'Pedido Cancelado';
+    if ($normalizado === 'pendente' || str_contains($normalizado, 'análise') || str_contains($normalizado, 'analise')) {
+        return 'Pedido em Análise';
+    }
+    return (string)$status;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -88,8 +103,9 @@ function classeStatusHistorico($status) {
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Histórico de Pedidos | DRAH</title>
+
 <style>
-  * {
+    * {
         margin: 0;
         padding: 0;
         box-sizing: border-box;
@@ -103,7 +119,7 @@ function classeStatusHistorico($status) {
         padding-top: 140px;
     }
 
-    /* HEADER - mantido igual ao painel_devolverpedidos */
+    /* HEADER */
     header {
         position: fixed;
         top: 0;
@@ -155,186 +171,6 @@ function classeStatusHistorico($status) {
         color: #006d77;
     }
 
-  /* CONTAINER E TÍTULO - iguais ao painel_devolverpedidos */
-  .container {
-    width: 100%;
-    padding: 8px 18px;
-    flex: 1;
-  }
-
-  h2 {
-    text-align: center;
-    color: #006d77;
-    font-size: 24px;
-    margin-bottom: 20px;
-    font-weight: 800;
-  }
-
-  /* PESQUISA E CARDS - mesmo padrão do painel_devolverpedidos */
-  .pedido-card {
-    width: 90%;
-    max-width: 750px;
-    background: white;
-    border-left: 6px solid #006d77;
-    border-radius: 14px;
-    padding: 18px;
-    margin: 18px auto;
-    position: relative;
-  }
-
-  .pedido-card:hover {
-    border: 2px solid #00c2c7;
-    border-left: 6px solid #006d77;
-  }
-
-  /* AGRUPAMENTO DOS REGISTROS DE CADA PEDIDO */
-  .pedido-grupo {
-    width: 90%;
-    max-width: 750px;
-    margin: 18px auto 28px auto;
-  }
-
-  .pedido-grupo-titulo {
-    background: #006d77;
-    color: white;
-    font-size: 18px;
-    font-weight: 800;
-    padding: 12px 18px;
-    border-radius: 12px;
-    margin-bottom: 12px;
-  }
-
-  /* Cada alteração de status continua em um cartão separado */
-  .pedido-grupo .pedido-card {
-    width: 100%;
-    max-width: none;
-    margin: 12px 0;
-  }
-
-  .evento-titulo {
-    color: #006d77;
-    font-size: 17px;
-    font-weight: 800;
-    margin: 14px 0 10px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #b7edea;
-  }
-
-  .registro-status.analise {
-    background: #e5ffff;
-    color: #006d77;
-  }
-
-  .registro-status.alteracao {
-    background: #fff3cd;
-    color: #856404;
-  }
-
-  .registro-status.aprovado,
-  .registro-status.devolvido {
-    background: #d4edda;
-    color: #155724;
-  }
-
-  .registro-status.retirado {
-    background: #d1ecf1;
-    color: #0c5460;
-  }
-
-  .registro-status.recusado,
-  .registro-status.cancelado {
-    background: #f8d7da;
-    color: #721c24;
-  }
-
-  .pedido-card p {
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-  }
-
-  .bloco-componentes {
-    margin-top: 14px;
-    padding: 12px 14px;
-    background: #e5fffa;
-    border-left: 4px solid #00c2c7;
-    border-radius: 10px;
-  }
-
-  .bloco-componentes strong {
-    display: block;
-    color: #006d77;
-    margin-bottom: 8px;
-  }
-
-  .componente-historico {
-    background: white;
-    padding: 7px 10px;
-    border-radius: 8px;
-    margin: 6px 0;
-  }
-
-  .descricao-evento {
-    margin-top: 14px;
-    padding: 12px 14px;
-    background: #f2fbfa;
-    border-left: 4px solid #006d77;
-    border-radius: 10px;
-    font-size: 15px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-
-  .status-prazo {
-    font-size: 14px;
-    font-weight: 700;
-    padding: 6px 10px;
-    border-radius: 8px;
-    text-align: center;
-    margin-bottom: 10px;
-  }
-
-  .dentro {background: #b7f5c2; color: green;}
-
-  .label {font-weight:700; color: #006d77;}
-  p {font-size:15px; color:#333; margin:5px 0;}
-
-  /* RODAPÉ */
-    footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #666;
-        text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
-    }
-
-    .sem-historico {
-        background: white;
-        width: 100%;
-        max-width: 700px;
-        margin: 40px auto;
-        padding: 40px 30px;
-        border-radius: 20px;
-        text-align: center;
-    }
-
-    .sem-historico h3 {
-        color: #006d77;
-        font-size: 30px;
-        margin-bottom: 10px;
-    }
-
-    .sem-historico p {
-        color: #666;
-        font-size: 17px;
-        margin-bottom: 25px;
-    }
-
-    .sem-historico img {
-        width: 100%;
-        max-width: 320px;
-        height: auto;
-    }
     /* SUB NAV */
     .subnav {
         position: fixed;
@@ -364,6 +200,415 @@ function classeStatusHistorico($status) {
         background: #006d77;
         color: white;
     }
+
+    /* CONTAINER E TÍTULO */
+    .container {
+        width: 100%;
+        padding: 8px 18px;
+        flex: 1;
+    }
+
+    h2 {
+        text-align: center;
+        color: #006d77;
+        font-size: 24px;
+        margin-bottom: 20px;
+        font-weight: 800;
+    }
+
+    /* BARRA DE PESQUISA */
+    .search-bar {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 22px;
+    }
+
+    .search-bar input {
+        width: 90%;
+        max-width: 500px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 2px solid #006d77;
+        font-size: 15px;
+        outline: none;
+        background: white;
+    }
+
+    /* MENSAGENS */
+    .msg {
+        width: 92%;
+        max-width: 860px;
+        margin: 0 auto 18px auto;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .msg.sucesso { background: honeydew; border: 1px solid green; color: green; }
+    .msg.erro    { background: mistyrose; border: 1px solid red; color: red; }
+    .msg.aviso   { background: #fff3e6; border: 1px solid #b35a00; color: #8a4500; }
+    .msg.info    { background: #ffffff; border: 2px solid #006d77; color: #006d77; }
+
+    /* CARD PADRÃO (MESMO VISUAL DO AVALIAR PEDIDOS) */
+    .pedido {
+        width: 92%;
+        max-width: 860px;
+        background: white;
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 16px auto;
+        box-shadow: 0 2px 8px rgba(0, 109, 119, 0.08);
+        border: 2px solid transparent;
+        transition: border-color 0.15s ease;
+    }
+
+    .pedido-linha {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .info .nome {
+        font-size: 17px;
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .info .contato {
+        font-size: 14px;
+        color: #666;
+        overflow-wrap: anywhere;
+    }
+
+    .extra {
+        margin-left: auto;
+        text-align: right;
+        font-size: 14px;
+        max-width: 55%;
+    }
+
+    .extra p {
+        margin: 4px 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .label {
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .acoes-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .btn {
+        background: #00c2c7;
+        color: #003F47;
+        font-size: 15px;
+        font-weight: 700;
+        padding: 8px 22px;
+        border-radius: 19px;
+        border: 2px solid #00c2c7;
+        cursor: pointer;
+    }
+
+    .btn:hover {
+        background: #006d77;
+        color: #e5ffff;
+        border: 2px solid #006d77;
+    }
+
+    /* TOPO DE STATUS DENTRO DO CARD */
+    .card-topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5f5f4;
+    }
+
+    .status-badge {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 8px;
+    }
+
+    /* ESTADO VAZIO */
+    .sem-pedidos {
+        background: white;
+        width: 92%;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 40px 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .sem-pedidos h3 {
+        color: #006d77;
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .sem-pedidos p {
+        color: #666;
+        font-size: 17px;
+        margin-bottom: 10px;
+    }
+
+    /* RODAPÉ */
+    footer {
+        font-size: 12px;
+        color: #666;
+        text-align: center;
+        margin-top: 25px;
+        margin-bottom: 25px;
+    }
+
+    @media (max-width: 680px) {
+        header {
+            padding: 0 16px;
+        }
+        .pedido-linha {
+            flex-direction: column;
+        }
+        .extra {
+            margin-left: 0;
+            text-align: left;
+            max-width: 100%;
+            width: 100%;
+            border-top: 1px solid #e5f5f4;
+            padding-top: 10px;
+        }
+    }
+
+    /* CORES PADRONIZADAS DE STATUS (PALETA DRAH) */
+    .status-analise {
+        background: #e3e7fb;
+        color: #23307a;
+        border: 1.5px solid #3f51b5;
+    }
+
+    .status-alteracao {
+        background: #fff3cd;
+        color: #7a4d00;
+        border: 1.5px solid #d48806;
+    }
+
+    .status-aprovado {
+        background: #daf4e8;
+        color: #14593d;
+        border: 1.5px solid #2a9d6f;
+    }
+
+    .status-recusado {
+        background: #fde2df;
+        color: #7d1b12;
+        border: 1.5px solid #c93b2b;
+    }
+
+    .status-retirado {
+        background: #ffe5d9;
+        color: #8f2d0b;
+        border: 1.5px solid #ED5721;
+    }
+
+    .status-devolvido {
+        background: #d6f3f2;
+        color: #00464d;
+        border: 1.5px solid #006d77;
+    }
+
+    .status-cancelado {
+        background: #e4eaed;
+        color: #344750;
+        border: 1.5px solid #607d8b;
+    }
+
+    /* CARD CLICÁVEL E EXPANSÍVEL DO HISTÓRICO */
+    .pedido-historico {
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .pedido-historico:hover {
+        border-color: #00c2c7;
+    }
+
+    .pedido-historico.aberto {
+        border-color: #006d77;
+    }
+
+    .pedido-resumo {
+        padding: 18px 20px;
+        cursor: pointer;
+    }
+
+    .indicador-expansao {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #006d77;
+    }
+
+    .seta-expansao {
+        display: inline-block;
+        font-size: 16px;
+        transition: transform 0.2s ease;
+    }
+
+    .pedido-historico.aberto .seta-expansao {
+        transform: rotate(180deg);
+    }
+
+    /* ÁREA EXPANDIDA COM TODOS OS REGISTROS DO PEDIDO */
+    .pedido-detalhes {
+        display: none;
+        background: #f2fbfa;
+        border-top: 2px solid #b7edea;
+        padding: 18px 20px;
+    }
+
+    .pedido-historico.aberto .pedido-detalhes {
+        display: block;
+    }
+
+    .detalhes-cabecalho {
+        font-size: 15px;
+        font-weight: 800;
+        color: #006d77;
+        margin-bottom: 14px;
+    }
+
+    .evento-card {
+        background: white;
+        border: 1px solid #cceeea;
+        border-left: 5px solid #006d77;
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 14px;
+    }
+
+    .evento-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .evento-topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5f5f4;
+    }
+
+    .evento-titulo {
+        color: #006d77;
+        font-size: 16px;
+        font-weight: 800;
+        margin-bottom: 10px;
+    }
+
+    .evento-data {
+        font-size: 13px;
+        color: #666;
+        font-weight: 600;
+    }
+
+    .evento-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 18px;
+        font-size: 14px;
+    }
+
+    .evento-grid p {
+        margin: 2px 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .evento-textos {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #eef8f7;
+        font-size: 14px;
+    }
+
+    .evento-textos p {
+        margin: 4px 0;
+        color: #333;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .bloco-componentes {
+        margin-top: 12px;
+        padding: 12px 14px;
+        background: #e5fffa;
+        border-left: 4px solid #00c2c7;
+        border-radius: 10px;
+    }
+
+    .bloco-componentes strong {
+        display: block;
+        color: #006d77;
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .componente-historico {
+        background: white;
+        padding: 7px 10px;
+        border-radius: 8px;
+        margin: 6px 0;
+        font-size: 14px;
+        color: #333;
+    }
+
+    .descricao-evento {
+        margin-top: 12px;
+        padding: 12px 14px;
+        background: #f2fbfa;
+        border-left: 4px solid #006d77;
+        border-radius: 10px;
+        font-size: 14px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 680px) {
+        .evento-grid {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 </head>
 <body>
@@ -379,131 +624,204 @@ function classeStatusHistorico($status) {
         <a href="logout.php">Logout</a>
     </nav>
 </header>
+
 <!-- SUB NAV -->
 <div class="subnav">
     <a href="painel_avaliarpedidos.php">Avaliar Pedidos</a>
     <a href="painel_historicopedidos.php" class="active">Histórico de Pedidos</a>
     <a href="painel_devolverpedidos.php">Devolver Pedidos</a>
 </div>
-<div class="container">
-    <h2>📜 Histórico Completo de Pedidos</h2>
 
-    <div class="search-bar" style="display:flex; justify-content:center; margin-bottom:22px;">
+<div class="container">
+    <h2>Histórico Completo de Pedidos</h2>
+
+    <div class="search-bar">
         <input
             type="text"
             id="pesquisa"
-            placeholder="🔍 Pesquisar pedidos..."
-            style="
-                width:90%;
-                max-width:500px;
-                padding:12px;
-                border-radius:12px;
-                border:2px solid #006d77;
-                font-size:15px;
-                outline:none;
-            "
+            placeholder="Pesquisar pedidos..."
             onkeyup="filtrarPedidos()"
         />
     </div>
 
-<?php if (!empty($historicos)): ?>
-    <?php foreach ($historicos as $idPedido => $registros): ?>
-        <div class="pedido-grupo pedido-item">
-            <div class="pedido-grupo-titulo">Pedido #<?= (int)$idPedido ?></div>
+    <?php if (!empty($historicos)): ?>
+        <?php foreach ($historicos as $idPedido => $registros):
+            $ultimoRegistro = end($registros);
+            $dadosResumo = json_decode($ultimoRegistro['DADOS_JSON'] ?? '', true);
+            if (!is_array($dadosResumo)) $dadosResumo = [];
+            $usuarioResumo = $dadosResumo['usuario'] ?? [];
+            $datasResumo = $dadosResumo['datas'] ?? [];
+            $componentesResumo = $dadosResumo['componentes'] ?? [];
+            if (!is_array($componentesResumo)) $componentesResumo = [];
 
-            <?php foreach ($registros as $registro):
-                $dados = json_decode($registro['DADOS_JSON'] ?? '', true);
-                if (!is_array($dados)) $dados = [];
-                $usuario = $dados['usuario'] ?? [];
-                $datas = $dados['datas'] ?? [];
-                $componentes = $dados['componentes'] ?? [];
-                if (!is_array($componentes)) $componentes = [];
-                $classe = classeStatusHistorico($registro['STATUSPEDIDO'] ?? '');
-                $statusExibicao = ($registro['STATUSPEDIDO'] ?? '') === 'Pendente'
-                    ? 'Pedido em Análise'
-                    : ($registro['STATUSPEDIDO'] ?? 'Não informado');
-            ?>
-                <div class="pedido-card">
-                    <div class="status-prazo registro-status <?= h($classe) ?>">
-                        Status: <?= h($statusExibicao) ?>
+            $nomesComponentes = [];
+            foreach ($componentesResumo as $compResumo) {
+                $nomeComp = trim((string)($compResumo['nome'] ?? ''));
+                if ($nomeComp !== '') {
+                    $nomesComponentes[] = $nomeComp;
+                }
+            }
+            $textoComponentesResumo = !empty($nomesComponentes) ? implode(', ', $nomesComponentes) : '—';
+
+            $classeAtual = classeStatusHistorico($ultimoRegistro['STATUSPEDIDO'] ?? '');
+            $statusAtualTexto = textoStatusHistorico($ultimoRegistro['STATUSPEDIDO'] ?? '');
+            $totalEventos = count($registros);
+        ?>
+            <div class="pedido pedido-historico pedido-item" id="historico-<?= (int)$idPedido ?>">
+                <div class="pedido-resumo" onclick="alternarHistorico(<?= (int)$idPedido ?>)">
+                    <div class="card-topo">
+                        <span class="status-badge status-<?= h($classeAtual) ?>">
+                            Status: <?= h($statusAtualTexto) ?>
+                        </span>
+                        <span class="indicador-expansao">
+                            <?= $totalEventos ?> <?= $totalEventos === 1 ? 'registro' : 'registros' ?>
+                            <span class="seta-expansao">▾</span>
+                        </span>
                     </div>
 
-                    <div class="evento-titulo">
-                        <?= h($registro['EVENTO'] ?? 'Atualização do pedido') ?>
-                    </div>
+                    <div class="pedido-linha">
+                        <div class="info">
+                            <span class="nome"><?= h($usuarioResumo['nome'] ?? 'Não informado') ?></span>
+                            <span class="contato">📧 <?= h($usuarioResumo['email'] ?? 'Não informado') ?></span>
+                            <span class="contato">📱 <?= h($usuarioResumo['telefone'] ?? 'Não informado') ?></span>
 
-                    <p>
-                        <span class="label">Data e hora do registro:</span>
-                        <?= dataHistoricoBR($registro['DATA_REGISTRO'] ?? null, true) ?>
-                    </p>
-                    <p>
-                        <span class="label">Usuário:</span>
-                        <?= h($usuario['nome'] ?? 'Não informado') ?>
-                    </p>
-                    <p>
-                        <span class="label">Email:</span>
-                        <?= h($usuario['email'] ?? 'Não informado') ?>
-                    </p>
-                    <p>
-                        <span class="label">Telefone:</span>
-                        <?= h($usuario['telefone'] ?? 'Não informado') ?>
-                    </p>
-                    <p>
-                        <span class="label">Data do pedido:</span>
-                        <?= dataHistoricoBR($datas['pedido'] ?? null) ?>
-                    </p>
-                    <p>
-                        <span class="label">Data de retirada:</span>
-                        <?= dataHistoricoBR($datas['retirada'] ?? null) ?>
-                    </p>
-                    <p>
-                        <span class="label">Devolução prevista:</span>
-                        <?= dataHistoricoBR($datas['devolucao_prevista'] ?? null) ?>
-                    </p>
-                    <p>
-                        <span class="label">Devolução real:</span>
-                        <?= dataHistoricoBR($datas['devolucao_real'] ?? null) ?>
-                    </p>
-                    <p>
-                        <span class="label">Justificativa:</span>
-                        <?= nl2br(h($dados['justificativa'] ?? '—')) ?>
-                    </p>
-                    <p>
-                        <span class="label">Observações do pedido:</span>
-                        <?= nl2br(h($dados['observacoes'] ?? '—')) ?>
-                    </p>
-
-                    <div class="bloco-componentes">
-                        <strong>Componentes e quantidades:</strong>
-                        <?php if (!empty($componentes)): ?>
-                            <?php foreach ($componentes as $componente): ?>
-                                <p class="componente-historico">
-                                    <?= h($componente['nome'] ?? 'Componente') ?> —
-                                    Quantidade: <?= (int)($componente['quantidade'] ?? 0) ?>
-                                </p>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <p class="componente-historico">Nenhum componente registrado neste momento.</p>
-                        <?php endif; ?>
-                    </div>
-
-                    <?php if (!empty($registro['DESCRICAO'])): ?>
-                        <div class="descricao-evento">
-                            <span class="label">Detalhes desta ação:</span><br>
-                            <?= nl2br(h($registro['DESCRICAO'])) ?>
+                            <div class="acoes-card">
+                                <button
+                                    type="button"
+                                    class="btn btn-toggle-detalhes"
+                                    onclick="event.stopPropagation(); alternarHistorico(<?= (int)$idPedido ?>)">
+                                    Ver detalhes
+                                </button>
+                            </div>
                         </div>
-                    <?php endif; ?>
+
+                        <div class="extra">
+                            <p>
+                                <span class="label">Pedido:</span>
+                                #<?= (int)$idPedido ?>
+                            </p>
+                            <p>
+                                <span class="label">Componentes:</span>
+                                <?= h($textoComponentesResumo) ?>
+                            </p>
+                            <p>
+                                <span class="label">Retirada:</span>
+                                <?= dataHistoricoBR($datasResumo['retirada'] ?? null) ?>
+                            </p>
+                            <p>
+                                <span class="label">Última atualização:</span>
+                                <?= dataHistoricoBR($ultimoRegistro['DATA_REGISTRO'] ?? null, true) ?>
+                            </p>
+                        </div>
+                    </div>
                 </div>
-            <?php endforeach; ?>
+
+                <div class="pedido-detalhes">
+                    <div class="detalhes-cabecalho">
+                        Linha do tempo completa — Pedido #<?= (int)$idPedido ?>
+                    </div>
+
+                    <?php foreach ($registros as $registro):
+                        $dados = json_decode($registro['DADOS_JSON'] ?? '', true);
+                        if (!is_array($dados)) $dados = [];
+                        $usuario = $dados['usuario'] ?? [];
+                        $datas = $dados['datas'] ?? [];
+                        $componentes = $dados['componentes'] ?? [];
+                        if (!is_array($componentes)) $componentes = [];
+                        $classe = classeStatusHistorico($registro['STATUSPEDIDO'] ?? '');
+                        $statusExibicao = textoStatusHistorico($registro['STATUSPEDIDO'] ?? '');
+                    ?>
+                        <div class="evento-card">
+                            <div class="evento-topo">
+                                <span class="status-badge status-<?= h($classe) ?>">
+                                    Status: <?= h($statusExibicao) ?>
+                                </span>
+                                <span class="evento-data">
+                                    <?= dataHistoricoBR($registro['DATA_REGISTRO'] ?? null, true) ?>
+                                </span>
+                            </div>
+
+                            <div class="evento-titulo">
+                                <?= h($registro['EVENTO'] ?? 'Atualização do pedido') ?>
+                            </div>
+
+                            <div class="evento-grid">
+                                <p>
+                                    <span class="label">Usuário:</span>
+                                    <?= h($usuario['nome'] ?? 'Não informado') ?>
+                                </p>
+                                <p>
+                                    <span class="label">Data do pedido:</span>
+                                    <?= dataHistoricoBR($datas['pedido'] ?? null) ?>
+                                </p>
+                                <p>
+                                    <span class="label">Email:</span>
+                                    <?= h($usuario['email'] ?? 'Não informado') ?>
+                                </p>
+                                <p>
+                                    <span class="label">Data de retirada:</span>
+                                    <?= dataHistoricoBR($datas['retirada'] ?? null) ?>
+                                </p>
+                                <p>
+                                    <span class="label">Telefone:</span>
+                                    <?= h($usuario['telefone'] ?? 'Não informado') ?>
+                                </p>
+                                <p>
+                                    <span class="label">Devolução prevista:</span>
+                                    <?= dataHistoricoBR($datas['devolucao_prevista'] ?? null) ?>
+                                </p>
+                                <p>
+                                    <span class="label">Data e hora do registro:</span>
+                                    <?= dataHistoricoBR($registro['DATA_REGISTRO'] ?? null, true) ?>
+                                </p>
+                                <p>
+                                    <span class="label">Devolução real:</span>
+                                    <?= dataHistoricoBR($datas['devolucao_real'] ?? null) ?>
+                                </p>
+                            </div>
+
+                            <div class="evento-textos">
+                                <p>
+                                    <span class="label">Justificativa:</span>
+                                    <?= nl2br(h($dados['justificativa'] ?? '—')) ?>
+                                </p>
+                                <p>
+                                    <span class="label">Observações do pedido:</span>
+                                    <?= nl2br(h($dados['observacoes'] ?? '—')) ?>
+                                </p>
+                            </div>
+
+                            <div class="bloco-componentes">
+                                <strong>Componentes e quantidades:</strong>
+                                <?php if (!empty($componentes)): ?>
+                                    <?php foreach ($componentes as $componente): ?>
+                                        <p class="componente-historico">
+                                            <?= h($componente['nome'] ?? 'Componente') ?> —
+                                            Quantidade: <?= (int)($componente['quantidade'] ?? 0) ?>
+                                        </p>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <p class="componente-historico">Nenhum componente registrado neste momento.</p>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if (!empty($registro['DESCRICAO'])): ?>
+                                <div class="descricao-evento">
+                                    <span class="label">Detalhes desta ação:</span><br>
+                                    <?= nl2br(h($registro['DESCRICAO'])) ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <div class="sem-pedidos">
+            <h3>Nenhum histórico encontrado</h3>
+            <p>Ainda não existem registros de pedidos. Depois de configurar a tabela, execute a migração inicial.</p>
         </div>
-    <?php endforeach; ?>
-<?php else: ?>
-    <div class="sem-historico">
-        <h3>📭 Nenhum histórico encontrado</h3>
-        <p>Ainda não existem registros de pedidos. Depois de configurar a tabela, execute a migração inicial.</p>
-        <img src="imagens/sem_pedidos.png" alt="Nenhum pedido encontrado">
-    </div>
-<?php endif; ?>
+    <?php endif; ?>
 
     <footer>
         Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware
@@ -511,10 +829,35 @@ function classeStatusHistorico($status) {
 </div>
 
 <script>
+function alternarHistorico(id) {
+    const card = document.getElementById("historico-" + id);
+    if (!card) return;
+    const aberto = card.classList.toggle("aberto");
+    const botao = card.querySelector(".btn-toggle-detalhes");
+    if (botao) {
+        botao.textContent = aberto ? "Ocultar detalhes" : "Ver detalhes";
+    }
+}
+
+function semAcento(t) {
+    return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// true se TODAS as palavras digitadas aparecem no texto
+function combina(texto, digitado) {
+    const termos = semAcento(digitado.trim()).split(/\s+/).filter(Boolean);
+    const alvo = semAcento(texto);
+    return termos.every(t => alvo.includes(t));
+}
+
 function filtrarPedidos() {
-    const input = document.getElementById("pesquisa").value.toLowerCase();
+    const digitado = document.getElementById("pesquisa").value;
     document.querySelectorAll(".pedido-item").forEach(pedido => {
-        pedido.style.display = pedido.innerText.toLowerCase().includes(input) ? "block" : "none";
+        const nome = pedido.querySelector(".pedido-resumo .nome");
+        const status = pedido.querySelector(".pedido-resumo .status-badge");
+        const texto = (nome ? nome.textContent : "") + " " +
+                      (status ? status.textContent.replace(/^\s*Status:\s*/i, "") : "");
+        pedido.style.display = combina(texto, digitado) ? "block" : "none";
     });
 }
 </script>

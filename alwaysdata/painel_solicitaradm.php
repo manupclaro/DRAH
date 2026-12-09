@@ -253,7 +253,7 @@ $resultado = $conexao->query($sql);
 
   <!-- PESQUISA -->
   <div class="search-bar" style="margin-top:18px;">
-    <input type="text" placeholder="🔎 Pesquisar usuários...">
+    <input type="text" id="busca" placeholder="Pesquisar usuários...">
   </div>
 
 <div class="senha-container" style="
@@ -333,6 +333,21 @@ function gerarCodigo() {
     });
 
 }
+
+// Pesquisa pelo nome do administrador
+function semAcento(t) {
+    return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+document.getElementById('busca').addEventListener('input', function () {
+    var termo = semAcento(this.value.trim());
+
+    document.querySelectorAll('.user-card').forEach(function (card) {
+        var spanNome = card.querySelector('.user-info span');
+        var nome = spanNome ? spanNome.textContent.replace(/^\s*Nome:\s*/i, '') : '';
+        card.style.display = semAcento(nome).indexOf(termo) !== -1 ? '' : 'none';
+    });
+});
 </script>
 
 </body>
