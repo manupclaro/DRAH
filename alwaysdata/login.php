@@ -213,7 +213,7 @@ $conexao->close();
       display: block;
       width: 100%;
       padding: 14px;
-      margin-top: 10px;
+      margin-top: 20px;
       background: #ff7f50;
       border: none;
       border-radius: 8px;
@@ -238,6 +238,15 @@ $conexao->close();
     }
     .criarConta a:hover { color: #ed5721; }
 
+    .esqueciSenha a {
+      color: #751F00;
+      font-weight: bold;
+      text-decoration: none;
+      font-size: 14px;
+      transition: color .2s;
+    }
+    .esqueciSenha a:hover { color: #ed5721; }
+
     footer {
         bottom: 15px;
         font-size: 12px;
@@ -258,8 +267,8 @@ $conexao->close();
     <?php
       $chaveOk = is_string($_GET['ok'] ?? null) ? $_GET['ok'] : '';
       $msgOk = [
-        'cadastro' => 'E-mail confirmado!',
-        'senha'    => 'Senha alterada com sucesso. Faça login com a nova senha.',
+        'cadastro' => 'E-mail confirmado',
+        'senha'    => 'Senha alterada com sucesso',
       ][$chaveOk] ?? '';
       if ($msgOk !== ''):
     ?>
