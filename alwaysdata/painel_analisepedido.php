@@ -309,10 +309,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
     /* -----------------------------------------------------
-       REJEITAR PEDIDO
+       RECUSAR PEDIDO
        ----------------------------------------------------- */
 
-    elseif ($acao === "rejeitar") {
+    elseif ($acao === "recusar") {
 
         mysqli_begin_transaction($conexao);
 
@@ -804,6 +804,9 @@ if ($status === "Pedido Aprovado") {
         <nav class="menu-superior">
             <a href="index_adm.php">Início</a>
             <a href="painel_pedidos.php">Pedidos</a>
+            <a href="painel_avaliarpedidos.php">Avaliação</a>
+            <a href="painel_historicopedidos.php">Histórico</a>
+            <a href="painel_devolverpedidos.php">Devolução</a>
             <a href="paineladm.html">Painel ADM</a>
             <a href="logout.php">Logout</a>
         </nav>
@@ -990,14 +993,14 @@ if ($status === "Pedido Aprovado") {
             </button>
 
 
-            <!-- REJEITAR -->
+            <!-- RECUSAR -->
 
             <form method="POST">
 
                 <input
                     type="hidden"
                     name="acao"
-                    value="rejeitar"
+                    value="recusar"
                 >
 
                 <button
@@ -1005,11 +1008,11 @@ if ($status === "Pedido Aprovado") {
                     class="btn adm"
                     onclick="
                         return confirm(
-                            'Tem certeza que deseja rejeitar este pedido?'
+                            'Tem certeza que deseja recusar este pedido?'
                         );
                     "
                 >
-                    Rejeitar
+                    Recusar
                 </button>
 
             </form>

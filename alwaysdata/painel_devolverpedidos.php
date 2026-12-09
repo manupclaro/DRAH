@@ -654,7 +654,10 @@ $result = mysqli_query($conexao, $sql);
     </div>
     <nav class="menu-superior">
         <a href="index_adm.php">Início</a>
-        <a href="painel_pedidos.php" class="active">Pedidos</a>
+        <a href="painel_pedidos.php">Pedidos</a>
+        <a href="painel_avaliarpedidos.php">Avaliação</a>
+        <a href="painel_historicopedidos.php">Histórico</a>
+        <a href="painel_devolverpedidos.php" class="active">Devolução</a>
         <a href="paineladm.html">Painel ADM</a>
         <a href="logout.php">Logout</a>
     </nav>
