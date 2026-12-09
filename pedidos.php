@@ -777,9 +777,8 @@ $status_classes = [
                     <strong>Pedido #<?= sprintf('%04d', $pedido['IDPEDIDO']) ?></strong>
                     <div class="badges">
                         <span class="<?= $classe_status ?>"><?= htmlspecialchars($pedido['STATUSPEDIDO']) ?></span>
-                        <?php if ($pedido['STATUSPEDIDO'] === 'Devolvido' || $pedido['STATUSPEDIDO'] === 'DEVOLVIDO'): ?>
-                            <span class="comprovante">Comprovante</span>
-                        <?php endif; ?>
+                        <?php if ($pedido['STATUSPEDIDO'] === 'Devolvido' || $pedido['STATUSPEDIDO'] === 'DEVOLVIDO'):
+                        endif; ?>
                     </div>
                 </div>
 
