@@ -584,12 +584,6 @@ function textoStatusPedido($status) {
     .status-devolvido { background: #d6f3f2; color: #00464d; border: 1.5px solid #006d77; }
     .status-cancelado { background: #e4eaed; color: #344750; border: 1.5px solid #607d8b; }
 
-    .badge-comprovante {
-        background: #fff1e9;
-        color: #b83c12;
-        border: 1.5px solid #ff7f50;
-    }
-
     .indicador-expansao {
         display: inline-flex;
         align-items: center;
@@ -1166,9 +1160,7 @@ function textoStatusPedido($status) {
                 <span class="status-badge status-<?= h($classeStatus) ?>">
                   Status: <?= h($textoStatus) ?>
                 </span>
-                <?php if ($classeStatus === 'devolvido'): ?>
-                  <span class="status-badge badge-comprovante">Comprovante</span>
-                <?php endif; ?>
+                <?php if ($classeStatus === 'devolvido'): endif; ?>
               </div>
               <span class="indicador-expansao">
                 <?= $totalItens ?> <?= $totalItens === 1 ? 'item' : 'itens' ?>
