@@ -177,12 +177,19 @@ function enviar_codigo(string $finalidade, string $email, string $assunto): stri
         'enviado_em' => time(),
     ];
 
-    $texto = "Seu código de verificação do DRAH é: $codigo. Ele vale por 2 horas e só pode ser usado uma vez. "
+    $ehRecuperacao = ($finalidade === 'recuperacao');
+    $tituloEmail   = $ehRecuperacao ? 'Recuperação de Senha' : 'Código de Verificação';
+    $introEmail    = $ehRecuperacao
+        ? 'Use o código de 6 dígitos abaixo para criar uma nova senha na sua conta:'
+        : 'Use o código de 6 dígitos abaixo para continuar a operação no sistema:';
+
+    $texto = ($ehRecuperacao ? "Recuperação de senha - DRAH\n\n" : "Código de verificação - DRAH\n\n")
+           . "Seu código de 6 dígitos é: $codigo. Ele só pode ser usado uma vez. "
            . "Se você não solicitou, ignore este e-mail.";
 
     $conteudo = '
             <p style="margin:0 0 22px 0; font-size:15px; line-height:22px; color:#333333; text-align:center;">
-              Use o código de 6 dígitos abaixo para continuar a operação no sistema:
+              ' . $introEmail . '
             </p>
 
             <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px auto;">
@@ -194,14 +201,14 @@ function enviar_codigo(string $finalidade, string $email, string $assunto): stri
             </table>
 
             <p style="margin:0 0 10px 0; font-size:14px; line-height:20px; color:#444444; text-align:center;">
-              Ele vale por <strong style="color:#006d77;">2 horas</strong> e só pode ser usado <strong style="color:#006d77;">uma vez</strong>.
+              Ele só pode ser usado <strong style="color:#006d77;">uma vez</strong>.
             </p>
 
             <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
               Se você não solicitou este código, ignore este e-mail com segurança.
             </p>';
 
-    $html = montar_html_email('Código de Verificação', $conteudo);
+    $html = montar_html_email($tituloEmail, $conteudo);
 
     if (!enviar_email($email, $assunto, $html, $texto)) {
         unset($_SESSION[$chave]);
@@ -323,7 +330,7 @@ function enviar_link(string $tipo, string $email, array $dados, string $assunto,
 
     $linkSeguro = htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
     $botao      = htmlspecialchars($textoBotao, ENT_QUOTES, 'UTF-8');
-    $texto = "$textoBotao: abra este link no navegador (vale por 2 horas): $link\n"
+    $texto = "$textoBotao: abra este link no navegador: $link\n"
            . "Se você não fez essa solicitação, ignore este e-mail.";
 
     $conteudo = '
@@ -340,12 +347,7 @@ function enviar_link(string $tipo, string $email, array $dados, string $assunto,
                 </td>
               </tr>
             </table>
-
-            <p style="margin:0 0 12px 0; font-size:13px; line-height:20px; color:#555555; text-align:center;">
-              O link vale por <strong style="color:#006d77;">2 horas</strong>. Se o botão não funcionar, copie e cole este endereço no navegador:<br>
-              <a href="' . $linkSeguro . '" style="color:#006d77; word-break:break-all; text-decoration:underline;">' . $linkSeguro . '</a>
-            </p>
-
+            
             <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
               Se você não fez essa solicitação, ignore este e-mail com segurança.
             </p>';
