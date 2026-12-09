@@ -142,30 +142,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   <title>Perfil | DRAH</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
-    .campo-senha {
-  position: relative;
-  width: 100%;
-}
-
-.campo-senha input {
-  width: 100%;
-  padding-right: 45px;
-}
-
-.ver-senha {
-  position: absolute;
-  right: 15px;
-  top: 50%;
-  transform: translateY(-50%);
-  cursor: pointer;
-  color: #00171A;
-  width: 20px;
-  text-align: center;
-}
-
-.ver-senha:hover {
-  color: #003F47;
-}
     * {
       margin: 0;
       padding: 0;
@@ -294,6 +270,29 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     input[readonly]:focus {
       border-color: #999;
+    }
+
+    .campo-senha {
+      position: relative;
+      width: 100%;
+    }
+    .campo-senha input {
+      width: 100%;
+      padding-right: 45px;
+    }
+
+    .ver-senha {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: #1A0700;
+      width: 20px;
+      text-align: center;
+    }
+    .ver-senha:hover {
+      color: #751F00;
     }
 
     /* MENSAGENS DE FEEDBACK */
