@@ -932,7 +932,7 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
             <a href="perfil_adm.php">Perfil</a>
             <a href="pedidos_adm.php">Meus Pedidos</a>
             <a href="carrinho_adm.php">Carrinho</a>
-            <a href="paineladm.html">Painel ADM</a>
+            <a href="paineladm.php">Painel ADM</a>
             <a href="logout.php">Logout</a>
         </nav>
     </header>

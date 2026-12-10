@@ -184,15 +184,24 @@ require_once __DIR__ . "/config.php";
     color: #e5fffa;
   }
 
-  /* RODAPÉ */
-  footer {
-    bottom: 15px;
-    font-size: 12px;
-    color: #666;
-    text-align: center;
-    margin-top: 25px;
-    margin-bottom: 25px;
-  }
+  /*RODAPÉ*/
+    footer {
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
+    }
 </style>
 </head>
 <body>
@@ -203,7 +212,7 @@ require_once __DIR__ . "/config.php";
     </div>
     <nav class="menu-superior">
       <a href="painel_usuarios.php">Usuários</a>
-      <a href="paineladm.html">Painel ADM</a>
+      <a href="paineladm.php">Painel ADM</a>
       <a href="logout.php">Logout</a>
       </nav>
   </header>
@@ -229,13 +238,12 @@ require_once __DIR__ . "/config.php";
       <input type="file" accept="image/*" onchange="previewImagem(event)"/>
 
       <button type="submit" class="btn"
-        onclick="alert('Componente editado com sucesso! ✅'); window.location.href='componentesadm.html'; return false;">
+        onclick="alert('Componente editado com sucesso! ✅'); window.location.href='painel_componentes.php'; return false;">
         💾 Salvar alterações
       </button>
 
     </form>
   </div>
-  <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 
 <script>
@@ -249,5 +257,8 @@ require_once __DIR__ . "/config.php";
   }
 </script>
 
+<footer>
+  <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+</footer>
 </body>
 </html>

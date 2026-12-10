@@ -581,18 +581,8 @@ $resultado = $conexao->query($sql);
     color: #006d77;
     font-size: 20px;
 }
-/* RODAPÉ */
-    footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #666;
-        text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
-    }
 
-    /* BOTÃO HISTÓRICO */
-
+/* BOTÃO HISTÓRICO */
 .btn-historico {
     flex: 0 0 auto !important;
     width: fit-content;
@@ -600,6 +590,25 @@ $resultado = $conexao->query($sql);
     align-self: flex-start;
     white-space: nowrap;
 }
+
+/*RODAPÉ*/
+    footer {
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
+    }
 </style>
 </head>
 
@@ -616,7 +625,7 @@ $resultado = $conexao->query($sql);
         <nav class="menu-superior">
             <a href="catalogo_adm.php">Início</a>
             <a href="painel_usuarios.php" class="active">Usuários</a>
-            <a href="paineladm.html">Painel ADM</a>
+            <a href="paineladm.php">Painel ADM</a>
             <a href="logout.php">Logout</a>
         </nav>
   </header>
@@ -988,24 +997,9 @@ $resultado = $conexao->query($sql);
 
 
         <?php endif; ?>
-
-
-
-    <footer>
-
-        Copyright © 2026 - 2MB |
-        DRAH - Devolução e Reserva de Aparelhos de Hardware
-
-    </footer>
-
-
 </div>
 
-
 <script>
-
-
-
 // =====================================================
 // PESQUISA
 // =====================================================
@@ -1315,8 +1309,8 @@ function formatarData(data) {
 
 </script>
 
-
+    <footer>
+        <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+    </footer>
 </body>
-
 </html>
-

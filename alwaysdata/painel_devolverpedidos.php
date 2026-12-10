@@ -546,13 +546,23 @@ $result = mysqli_query($conexao, $sql);
         margin-bottom: 10px;
     }
 
-    /* RODAPÉ */
+    /*RODAPÉ*/
     footer {
-        font-size: 12px;
-        color: #666;
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
         text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
     }
 
     @media (max-width: 680px) {
@@ -658,7 +668,7 @@ $result = mysqli_query($conexao, $sql);
         <a href="painel_avaliarpedidos.php">Avaliação</a>
         <a href="painel_historicopedidos.php">Histórico</a>
         <a href="painel_devolverpedidos.php" class="active">Devolução</a>
-        <a href="paineladm.html">Painel ADM</a>
+        <a href="paineladm.php">Painel ADM</a>
         <a href="logout.php">Logout</a>
     </nav>
 </header>
@@ -753,8 +763,6 @@ $result = mysqli_query($conexao, $sql);
             <p>Todos os pedidos já foram devolvidos.</p>
         </div>
     <?php endif; ?>
-
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 
 <script>
@@ -858,5 +866,9 @@ function filtrarPedidos() {
     });
 }
 </script>
+
+<footer>
+    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+</footer>
 </body>
 </html>

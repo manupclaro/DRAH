@@ -1077,12 +1077,23 @@ function textoStatusPedido($status) {
         flex: 1;
     }
 
+    /*RODAPÉ*/
     footer {
-        font-size: 12px;
-        color: #555;
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
         text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
     }
 
     @media (max-width: 680px) {
@@ -1113,7 +1124,7 @@ function textoStatusPedido($status) {
       <a href="perfil_adm.php">Perfil</a>
       <a href="pedidos_adm.php" class="active">Meus Pedidos</a>
       <a href="carrinho_adm.php">Carrinho</a>
-      <a href="paineladm.html">Painel ADM</a>
+      <a href="paineladm.php">Painel ADM</a>
       <a href="logout.php">Logout</a>
     </nav>
   </header>
@@ -1396,8 +1407,6 @@ function textoStatusPedido($status) {
         <p>Você ainda não realizou nenhum pedido ou reserva.</p>
       </div>
     <?php endif; ?>
-
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
   </div>
 
   <!-- MODELO PARA ADICIONAR COMPONENTES DURANTE A EDIÇÃO -->
@@ -1631,5 +1640,9 @@ function textoStatusPedido($status) {
         if (e.key === "Escape") fecharCancelar();
     });
   </script>
+
+  <footer>
+        <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+    </footer>
 </body>
 </html>

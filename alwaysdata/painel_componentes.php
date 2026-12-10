@@ -267,18 +267,6 @@ unset($_SESSION['mensagem']);
     border: 2px solid #b3261e;
 }
 
-
-
-  /* RODAPÉ */
-    footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #666;
-        text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
-    }
-
     /* STATUS DO COMPONENTE */
 .status {
     display: inline-block;
@@ -378,13 +366,29 @@ unset($_SESSION['mensagem']);
     vertical-align: middle;
 }
 .estoque-baixo { color: #b45309; font-weight: bold; }
+
+/*RODAPÉ*/
+    footer {
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
+    }
 </style>
-
-
 </head>
 
 <body>
-
 <!-- HEADER -->
 <header>
     <div class="logo">
@@ -397,7 +401,7 @@ unset($_SESSION['mensagem']);
         <a href="catalogo_adm.php">Início</a>
         <a href="painel_componentes.php" class="active">Componentes</a>
         <a href="painel_historiccomp.php">Histórico</a>
-        <a href="paineladm.html">Painel ADM</a>
+        <a href="paineladm.php">Painel ADM</a>
         <a href="logout.php">Logout</a>
     </nav>
 </header>
@@ -690,11 +694,6 @@ unset($_SESSION['mensagem']);
 
 </div>
 
-<!-- RODAPÉ -->
-<footer>
-    Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware
-</footer>
-
 <!-- JAVASCRIPT -->
 <script>
 
@@ -732,5 +731,8 @@ document.addEventListener("keydown", function(event) {
 
 </script>
 
+<footer>
+    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+</footer>
 </body>
 </html>

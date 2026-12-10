@@ -380,15 +380,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
     color: white;
   }
 
-  footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #333;
-        text-align: center;
-        margin-top: 25px;
-        margin-bottom: 25px;
-    }
-
   #mensagemErro {
     display: none;
     background: #ffe0e0;
@@ -399,6 +390,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
     margin-bottom: 15px;
     text-align: center;
     font-weight: 600;
+  }
+
+  /*RODAPÉ*/
+  footer {
+    width: 100%;
+    min-height: 55px;
+    background: #ED5721;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 15px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  footer p {
+    margin: 0;
   }
 </style>
 </head>
@@ -476,7 +486,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
       </form>
     </div>
   </div>
-  <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 
   <script>
   const form = document.getElementById("pedidoForm");
@@ -595,5 +604,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
     return true;
   }
   </script>
+
+  <footer>
+    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+  </footer>
 </body>
 </html>

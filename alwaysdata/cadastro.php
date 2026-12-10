@@ -347,7 +347,7 @@
 
     <p>Já tem uma conta? <a href="login.php"><b>Faça o Login</b></a></p>
     <p>É administrador? <a href="cadastro_adm.php"><b>Cadastre-se como Administrador</b></a></p>
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div>
 </body>
 </html>

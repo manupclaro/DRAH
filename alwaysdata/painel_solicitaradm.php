@@ -225,15 +225,24 @@ $resultado = $conexao->query($sql);
     outline: none;
   }
 
-  /* RODAPÉ */
-  footer {
-    bottom: 15px;
-    font-size: 12px;
-    color: #666;
-    text-align: center;
-    margin-top: 25px;
-    margin-bottom: 25px;
-  }
+/*RODAPÉ*/
+    footer {
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
+    }
 </style>
 </head>
 <body>
@@ -245,7 +254,7 @@ $resultado = $conexao->query($sql);
         <nav class="menu-superior">
             <a href="catalogo_adm.php">Início</a>
             <a href="painel_solicitaradm.php" class="active">Administradores</a>
-            <a href="paineladm.html">Painel ADM</a>
+            <a href="paineladm.php">Painel ADM</a>
             <a href="logout.php">Logout</a>
         </nav>
   </header>
@@ -313,8 +322,6 @@ gap:12px;
 <?php } ?>
 
 </div>
-  
-  <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 </div>
 
 <script>
@@ -352,5 +359,8 @@ document.getElementById('busca').addEventListener('input', function () {
 });
 </script>
 
+<footer>
+  <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+</footer>
 </body>
 </html>

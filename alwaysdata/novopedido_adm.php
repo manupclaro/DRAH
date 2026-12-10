@@ -387,15 +387,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
     background: #006d77;
     color: white;
   }
-
-  /* RODAPÉ */
-    footer {
-        bottom: 15px;
-        font-size: 12px;
-        color: #666;
-        text-align: center;
-        margin-top: 25px;
-    }
   
   #mensagemErro {
     display: none;
@@ -408,6 +399,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
     text-align: center;
     font-weight: 600;
   }
+
+  /*RODAPÉ*/
+    footer {
+        width: 100%;
+        min-height: 55px;
+        background: #006d77;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
+    }
 </style>
 </head>
 <body>
@@ -421,7 +431,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
       <a href="perfil_adm.php">Perfil</a>
       <a href="pedidos_adm.php">Meus Pedidos</a>
       <a href="carrinho_adm.php">Carrinho</a>
-      <a href="paineladm.html">Painel ADM</a>
+      <a href="paineladm.php">Painel ADM</a>
       <a href="logout.php">Logout</a>
     </nav>
   </header>
@@ -485,7 +495,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
       </form>
     </div>
   </div>
-  <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
 
   <script>
   const form = document.getElementById("pedidoForm");
@@ -604,5 +613,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
     return true;
   }
   </script>
+
+  <footer>
+    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+  </footer>
 </body>
 </html>
