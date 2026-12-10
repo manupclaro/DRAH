@@ -304,7 +304,7 @@ $result = $stmt->get_result();
             <!-- BARRA DE PESQUISA -->
             <div class="search-container">
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="🔍 Buscar componentes, equipamentos...">
+                    <input type="text" id="searchInput" placeholder="Buscar componentes...">
                     <button onclick="buscar()">Pesquisar</button>
                 </div>
             </div>
@@ -364,7 +364,7 @@ $result = $stmt->get_result();
                     <div class="checkout-info">
                         <span id="selectedCount">0</span> itens selecionados
                     </div>
-                    <button type="submit" class="checkout-button" id="checkout">🛒 Novo Pedido</button>
+                    <button type="submit" class="checkout-button" id="checkout" disabled>🛒 Novo Pedido</button>
                 </div>
             </form>
             <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
@@ -396,7 +396,6 @@ $result = $stmt->get_result();
             const selecionados = document.querySelectorAll('input[name="carrinho[]"]:checked');
 
             if (selecionados.length === 0) {
-                alert("Selecione pelo menos um componente para criar um novo pedido.");
                 return false;
             }
 
@@ -465,6 +464,16 @@ $result = $stmt->get_result();
                 }
             });
         }
+
+        document.getElementById('searchInput').addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                buscar();
+            }
+        });
+
+        updateCheckoutButton();
+        window.addEventListener('pageshow', updateCheckoutButton);
     </script>
 </body>
 </html>
