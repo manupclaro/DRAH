@@ -325,7 +325,7 @@ $conexao->close();
     <div class="criarConta">
       <a href="index.php">Continuar sem login</a>
     </div>
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div>
 </body>
 </html>

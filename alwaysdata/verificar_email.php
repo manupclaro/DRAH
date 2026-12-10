@@ -141,7 +141,7 @@ if ($estado === 'confirmar') {   // confirma direto ao abrir o link
       <div class="back"><a href="login.php">Ir para o login</a></div>
     <?php endif; ?>
 
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </main>
 </body>
 </html>

@@ -599,7 +599,7 @@ $valorDevolucao     = $_POST['data_devolucao'] ?? substr((string)$pedido['DATA_P
 
     </section>
 
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div>
 
 </body>

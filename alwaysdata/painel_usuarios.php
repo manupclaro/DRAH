@@ -978,12 +978,7 @@ $resultado = $conexao->query($sql);
 
 
 
-    <footer>
-
-        Copyright © 2026 - 2MB |
-        DRAH - Devolução e Reserva de Aparelhos de Hardware
-
-    </footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
 
 
 </div>

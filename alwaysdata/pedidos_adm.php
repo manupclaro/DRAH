@@ -1394,7 +1394,7 @@ function textoStatusPedido($status) {
       </div>
     <?php endif; ?>
 
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div>
 
   <!-- MODELO PARA ADICIONAR COMPONENTES DURANTE A EDIÇÃO -->

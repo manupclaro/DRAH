@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <a href="recuperar_senha.php">Usar outro e-mail</a><br>
       <a href="login.php">Voltar para o login</a>
     </div>
-    <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </main>
   <script src="codigo.js"></script>
 </body>

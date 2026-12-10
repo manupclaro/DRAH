@@ -351,7 +351,7 @@ require_once __DIR__ . "/config.php";
         <a href="painel_historiccomp.php?id=<?php echo $dados['IDCOMP']; ?>" class="btn-historico"> Ver histórico deste componente </a>
       </form>
     </div> 
-    <footer> Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div> 
 </body> 
 </html>

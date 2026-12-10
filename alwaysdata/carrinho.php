@@ -317,7 +317,7 @@ $result = $stmt->get_result();
                     <button type="submit" class="checkout-button" id="checkout">🛒 Novo Pedido</button>
                 </div>
             </form>
-            <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+            <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
         </main>
     </div>
 
