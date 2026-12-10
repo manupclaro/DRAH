@@ -121,45 +121,61 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
         top: 0;
         left: 0;
         width: 100%;
-        height: 80px;
+        min-height: 80px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 32px;
+        padding: 10px 32px;
         background: #ED5721;
         z-index: 1000;
+        gap: 20px;
     }
 
     .logo {
         display: flex;
         align-items: center;
-        gap: 15px;
+        flex-shrink: 0;
     }  
 
     .logo img {
         height: 50px;
         width: auto;
+        max-width: 100%;
         display: block;
     }
 
     .menu-superior {
         display: flex;
-        gap: 15px;
+        gap: 12px;
         align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
     }
 
     .menu-superior a {
         background: #ff7f50;
         color: white;
         border: none;
-        padding: 10px 22px;
+        padding: 10px 18px;
         border-radius: 20px;
+        font-size: 14px;
         font-weight: 600;
         text-decoration: none !important;
+        white-space: nowrap;
     }
 
     .menu-superior a:hover {
         background: #ED5721;
+    }
+
+    /* BOTÃO MENU MOBILE */
+    .menu-toggle {
+        display: none;
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 30px;
+        cursor: pointer;
     }
 
     /* LAYOUT PRINCIPAL */
@@ -695,6 +711,28 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
         grid-template-columns: 1fr;
     }
 }
+
+/* TABLETS */
+@media (max-width: 950px) {
+    header {
+        padding: 10px 20px;
+    }
+
+    .logo img {
+        height: 43px;
+    }
+
+    .menu-superior {
+        gap: 7px;
+    }
+
+    .menu-superior a {
+        padding: 9px 12px;
+        font-size: 12px;
+    }
+}
+
+/* CELULARES */
 @media (max-width: 650px) {
     .modal-conteudo {
         flex-direction: column;
@@ -707,13 +745,12 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
         height: 200px;
     }
 }
-
-/* CELULARES */
 @media (max-width: 650px) {
     /* CABEÇALHO */
     header {
         height: 70px;
-        padding: 0 15px;
+        min-height: 70px;
+        padding: 10px 15px;
     }
 
     body {
@@ -722,12 +759,35 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
 
     .logo img {
         height: 42px;
-        max-width: 200px;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .menu-superior {
+        display: none;
+        position: absolute;
+        top: 70px;
+        left: 0;
+        width: 100%;
+        background: #ED5721;
+        padding: 15px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+    }
+
+    .menu-superior.ativo {
+        display: flex;
     }
 
     .menu-superior a {
-        padding: 9px 16px;
-        font-size: 13px;
+        width: 100%;
+        text-align: center;
+        padding: 12px;
+        font-size: 14px;
     }
 
     /* CONTEÚDO PRINCIPAL */
@@ -897,7 +957,10 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
         <div class="logo">
             <a href="index_padrao.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
         </div>
-        <nav class="menu-superior">
+
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuSuperior">☰</button>
+
+        <nav class="menu-superior" id="menuSuperior">
             <a href="perfil.php">Perfil</a> 
             <a href="pedidos.php">Meus Pedidos</a> 
             <a href="carrinho.php">Carrinho</a> 
@@ -1117,6 +1180,22 @@ if (isset($_POST['adicionar']) && !$bloqueadoAdd) {
     </div>
 
     <script>
+    const menuToggle = document.getElementById("menuToggle");
+    const menuSuperior = document.getElementById("menuSuperior");
+
+    menuToggle.addEventListener("click", function() {
+
+        menuSuperior.classList.toggle("ativo");
+        const aberto = menuSuperior.classList.contains("ativo");
+
+        menuToggle.textContent = aberto ? "✕" : "☰";
+        menuToggle.setAttribute("aria-expanded", aberto);
+        menuToggle.setAttribute(
+            "aria-label",
+            aberto ? "Fechar menu" : "Abrir menu"
+        );
+    });
+
     function abrirDetalhes(imagem) {
         let modal = document.getElementById("modalDetalhes");
 
