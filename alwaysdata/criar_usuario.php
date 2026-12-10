@@ -2,6 +2,12 @@
 require_once __DIR__ . "/config.php";
 require_once __DIR__ . "/codigo_helper.php";
 
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: catalogo.php");
+    exit();
+}
+
 $nome     = trim($_POST['nome']     ?? "");
 $email    = trim($_POST['email']    ?? "");
 $cpf      = preg_replace('/\D/', '', $_POST['cpf']      ?? ""); // salva só números

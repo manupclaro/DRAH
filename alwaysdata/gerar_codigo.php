@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . "/config.php";
 
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: catalogo.php");
+    exit();
+}
+
 $codigo = bin2hex(random_bytes(4)); 
 
 $stmt = $conexao->prepare("INSERT INTO CODIGO_ADM (CODIGO) VALUES (?)");

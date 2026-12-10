@@ -5,14 +5,17 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Identifica o usuário que está logado.
-$id_usuario_logado = $_SESSION['id_user'] ?? $_SESSION['iduser'] ?? $_SESSION['usuario_id'] ?? null;
-if (!$id_usuario_logado) {
+if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
     header("Location: login.php");
     exit();
 }
 
-// Usa a mesma conexão do restante do sistema (inclusive do painel administrativo).
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: catalogo.php");
+    exit();
+}
+
 require_once __DIR__ . "/config.php";
 require_once __DIR__ . "/historico_pedido_funcoes.php";
 if (!isset($conexao) || !($conexao instanceof mysqli)) {
@@ -1097,10 +1100,10 @@ function textoStatusPedido($status) {
   <!-- HEADER -->
   <header>
     <div class="logo">
-      <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
+      <a href="catalogo_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
     </div>
     <nav class="menu-superior">
-      <a href="index_adm.php">Início</a>
+      <a href="catalogo_adm.php">Início</a>
       <a href="perfil_adm.php">Perfil</a>
       <a href="pedidos_adm.php" class="active">Meus Pedidos</a>
       <a href="carrinho_adm.php">Carrinho</a>

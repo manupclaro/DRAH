@@ -1,6 +1,27 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
+    header("Location: login.php");
+    exit();
+}
+
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: catalogo.php");
+    exit();
+}
+
 require_once __DIR__ . "/config.php";
+
+// Somente administradores (TIPOUSUA = 1) acessam este painel
+if (($_SESSION['tipo'] ?? 0) != 1) {
+    header("Location: catalogo.php");
+    exit();
+}
+
 if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 
 if ($conexao->connect_error) {
@@ -367,13 +388,13 @@ unset($_SESSION['mensagem']);
 <!-- HEADER -->
 <header>
     <div class="logo">
-        <a href="index_adm.php">
+        <a href="catalogo_adm.php">
             <img src="imagens/logo_branco.png" alt="DRAH">
         </a>
     </div>
 
     <nav class="menu-superior">
-        <a href="index_adm.php">Início</a>
+        <a href="catalogo_adm.php">Início</a>
         <a href="painel_componentes.php" class="active">Componentes</a>
         <a href="painel_historiccomp.php">Histórico</a>
         <a href="paineladm.html">Painel ADM</a>

@@ -1,7 +1,5 @@
 <?php
 require_once __DIR__ . "/config.php";
-
-if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando restam ESTOQUE_BAIXO unidades ou menos
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -17,12 +15,18 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
         box-sizing: border-box;
     }
 
+    html {
+        min-height: 100%;
+    }
+
     body {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         background: #ffb084;
         color: #333;
         min-height: 100vh;
         padding-top: 80px;
+        display: flex;
+        flex-direction: column;
     }
 
     /* HEADER */
@@ -75,26 +79,29 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
     /* LAYOUT PRINCIPAL */
     .main-container {
         display: flex;
-        max-width: 1800px;
-        margin: 0 auto;
+        flex: 1;
+        width: 100%;
+        max-width: none;
+        margin: 0;
         gap: 30px;
-        padding: 30px;
-        margin-left: 260px;
+        padding: 0 30px 0 0;
+        align-items: stretch;
     }
 
     /* SIDEBAR */
     .sidebar {
-        position: fixed;
-        top: 80px;
-        left: 0;
+        position: static;
         width: 260px;
-        height: calc(100vh - 80px);
-        background:white;
+        min-width: 260px;
+        height: auto;
+        align-self: stretch;
+        background: white;
         border-right: 2px solid #ED5721;
         padding: 20px;
         display: flex;
         flex-direction: column;
-        overflow-y: auto;
+        flex-shrink: 0;
+        overflow: visible;
     }  
 
     .sidebar h2 {
@@ -138,6 +145,10 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
     /* ÁREA DE CONTEÚDO */
     .content {
         flex: 1;
+        min-width: 0;
+        width: 100%;
+        padding-top: 20px;
+        padding-bottom: 20px;
     }
 
     /* SEARCH BAR */
@@ -195,8 +206,10 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
     /* GRID DE PRODUTOS */
     .comp-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(650px, 1fr));
+        grid-template-columns: 1fr;
         gap: 25px;
+        width: 100%;
+        min-width: 0;
     }
 
     .comp-image {
@@ -291,18 +304,6 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
         letter-spacing: 1px;
     }
 
-    /* RESPONSIVIDADE */
-    @media (max-width: 1200px) {
-        .main-container {
-            margin-left: 0;
-        }
-        
-        .sidebar {
-            width: 100%;
-            position: static;
-        }
-    }
-
     .card {
         width: 100%;
         height: 170px;            
@@ -348,68 +349,68 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
     }
     
     .comp-image-horizontal img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    border-radius: 12px;
-}
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 12px;
+    }
 
     /* PAGINAÇÃO */
-.paginacao {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    margin: 35px 0;
-    flex-wrap: wrap;
-}
+    .paginacao {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin: 35px 0;
+        flex-wrap: wrap;
+    }
 
-.paginacao a {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-width: 42px;
-    height: 42px;
-    padding: 0 14px;
-    background: white;
-    color: #ED5721;
-    border: 2px solid #ffb084;
-    border-radius: 10px;
-    text-decoration: none;
-    font-weight: bold;
-}
+    .paginacao a {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 42px;
+        height: 42px;
+        padding: 0 14px;
+        background: white;
+        color: #ED5721;
+        border: 2px solid #ffb084;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: bold;
+    }
 
-.paginacao a:hover {
-    background: #ff7f50;
-    color: white;
-    border-color: #ff7f50;
-}
+    .paginacao a:hover {
+        background: #ff7f50;
+        color: white;
+        border-color: #ff7f50;
+    }
 
-.paginacao span.ativa {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-width: 42px;
-    height: 42px;
-    padding: 0 14px;
-    background: #ED5721;
-    color: white;
-    border: 2px solid #ED5721;
-    border-radius: 10px;
-    font-weight: bold;
-}
+    .paginacao span.ativa {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 42px;
+        height: 42px;
+        padding: 0 14px;
+        background: #ED5721;
+        color: white;
+        border: 2px solid #ED5721;
+        border-radius: 10px;
+        font-weight: bold;
+    }
 
-.paginacao .desativado {
-    opacity: 0.4;
-    pointer-events: none;
-}
+    .paginacao .desativado {
+        opacity: 0.4;
+        pointer-events: none;
+    }
 
-.info-paginacao {
-    text-align: center;
-    color: #555;
-    font-size: 14px;
-    margin-top: 20px;
-}
+    .info-paginacao {
+        text-align: center;
+        color: #555;
+        font-size: 14px;
+        margin-top: 20px;
+    }
 
      /* IMAGEM CLICÁVEL */
     .imagem-produto {
@@ -503,7 +504,55 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
         color: #ff7f50;
     }
 
+    /*RODAPÉ*/
+    footer {
+        width: 100%;
+        min-height: 55px;
+        background: #ED5721;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 15px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    footer p {
+        margin: 0;
+    }
+
 /* RESPONSIVIDADE */
+@media (max-width: 1200px) {
+    .main-container {
+        flex-direction: column;
+        padding: 20px;
+        gap: 20px;
+    }
+
+    .sidebar {
+        position: static;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        border-radius: 12px;
+    }
+
+    .category-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .category-list li {
+        margin-bottom: 0;
+    }
+
+    .comp-grid {
+        grid-template-columns: 1fr;
+    }
+}
 @media (max-width: 650px) {
     .modal-conteudo {
         flex-direction: column;
@@ -517,20 +566,165 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
     }
 }
 
-/* ESTOQUE QUASE ACABANDO */
-.tag-estoque-baixo {
-    display: inline-block;
-    background: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffc107;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 3px 10px;
-    border-radius: 15px;
-    margin-left: 8px;
-    vertical-align: middle;
+/* CELULARES */
+@media (max-width: 650px) {
+    /* CABEÇALHO */
+    header {
+        height: 70px;
+        padding: 0 15px;
+    }
+
+    body {
+        padding-top: 70px;
+    }
+
+    .logo img {
+        height: 42px;
+        max-width: 200px;
+    }
+
+    .menu-superior a {
+        padding: 9px 16px;
+        font-size: 13px;
+    }
+
+    /* CONTEÚDO PRINCIPAL */
+    .main-container {
+        padding: 12px;
+        gap: 15px;
+    }
+
+    /* CATEGORIAS */
+    .sidebar {
+        padding: 15px;
+    }
+
+    .sidebar h2 {
+        font-size: 18px;
+        margin-bottom: 15px;
+    }
+
+    .category-list {
+        gap: 8px;
+    }
+
+    .category-list a {
+        font-size: 13px;
+        padding: 9px 12px;
+    }
+
+    /* PESQUISA */
+    .search-container {
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+
+    .search-box {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .search-box input,
+    .search-box button {
+        width: 100%;
+        padding: 13px;
+        font-size: 14px;
+    }
+
+    /* CARDS DOS COMPONENTES */
+    .horizontal-card {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+        padding: 15px;
+        gap: 15px;
+    }
+
+    .comp-image-horizontal {
+        width: 100%;
+        height: 180px;
+    }
+
+    .comp-content-horizontal {
+        width: 100%;
+    }
+
+    .comp-title {
+        font-size: 18px;
+    }
+
+    .comp-description {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    .comp-meta {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    /* PAGINAÇÃO */
+    .paginacao {
+        gap: 6px;
+    }
+
+    .paginacao a,
+    .paginacao span.ativa {
+        min-width: 35px;
+        height: 35px;
+        padding: 0 9px;
+        font-size: 13px;
+    }
+
+    /* MODAL */
+    .modal-conteudo {
+        width: 94%;
+        padding: 20px;
+        gap: 15px;
+        flex-direction: column;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-imagem {
+        width: 160px;
+        height: 160px;
+        max-width: 100%;
+    }
+
+    .modal-informacoes h2 {
+        font-size: 20px;
+    }
+
+    .modal-informacoes p {
+        font-size: 14px;
+    }
 }
-.estoque-baixo { color: #b45309; font-weight: bold; }
+
+/* CELULARES MUITO PEQUENOS */
+@media (max-width: 380px) {
+
+    .main-container {
+        padding: 8px;
+    }
+
+    .logo img {
+        height: 35px;
+    }
+
+    .menu-superior a {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+
+    .category-list a {
+        font-size: 12px;
+    }
+
+    .comp-image-horizontal {
+        height: 140px;
+    }
+}
 </style>
 </head>
 <body>
@@ -671,10 +865,7 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
 
                         <div class="comp-title"><?php echo $row['NOME']; ?></div>
 
-                        <?php $estoqueBaixo = ($row['QUANTIDADE'] > 0 && $row['QUANTIDADE'] <= ESTOQUE_BAIXO); ?>
-                        <div>Estoque: <b class="<?php echo $estoqueBaixo ? 'estoque-baixo' : ''; ?>"><?php echo $row['QUANTIDADE']; ?></b>
-                            <?php if ($estoqueBaixo) { ?><span class="tag-estoque-baixo">⚠ Quase acabando</span><?php } ?>
-                        </div>
+                        <div>Estoque: <b><?php echo $row['QUANTIDADE']; ?></b></div>
 
                         <div class="comp-meta">
                             <div class="comp-description">
@@ -777,5 +968,9 @@ if (!defined('ESTOQUE_BAIXO')) { define('ESTOQUE_BAIXO', 3); } // avisa quando r
         }
     });
     </script>
+
+    <footer>
+        <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
+    </footer>
 </body>
 </html>
