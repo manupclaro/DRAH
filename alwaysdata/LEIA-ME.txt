@@ -1,0 +1,35 @@
+DRAH — recuperação de senha por e-mail (alterações mínimas)
+
+ARQUIVOS INCLUÍDOS
+- envia_email.php (atualizado para retornar sucesso/erro e enviar código de 6 dígitos)
+- recuperar_senha.html (formulário conectado ao PHP)
+- verificar_codigo_recuperacao.html (formulário conectado ao PHP)
+- nova_senha_recuperacao.html (formulário conectado ao PHP)
+- solicitar_recuperacao.php (procura o e-mail e envia o código)
+- validar_codigo_recuperacao.php (valida código, validade e tentativas)
+- salvar_nova_senha.php (salva a senha com password_hash)
+
+INSTALAÇÃO
+1. Faça uma cópia de segurança da pasta DRAH.
+2. Copie os arquivos desta pasta para a pasta principal do projeto. Substitua os quatro arquivos existentes com os mesmos nomes e adicione os três arquivos PHP novos.
+3. NÃO substitua o config.php. Os scripts usam o config.php que já está no ambiente.
+4. Para teste local, config.php precisa apontar ao XAMPP e o banco local precisa ter a tabela USUARIO com IDUSER, NOME, EMAIL e SENHA.
+5. No AlwaysData, mantenha no servidor o config.php com os dados reais do banco remoto. Não envie para o site a versão local que usa localhost.
+6. Em envia_email.php, substitua COLOQUE_SEU_EMAIL_AQUI e COLOQUE_SUA_SENHA_DE_APLICATIVO_AQUI por uma conta remetente real e a respectiva senha de aplicativo. Não use a senha normal da conta do Gmail.
+7. PHPMailer precisa estar instalado por Composer (vendor/autoload.php) ou os arquivos Exception.php, PHPMailer.php e SMTP.php devem estar ao lado de envia_email.php.
+
+COMO FUNCIONA
+- O usuário informa o e-mail cadastrado; o backend procura esse e-mail na tabela USUARIO.
+- O código tem 6 dígitos, expira em 10 minutos e permite até 5 tentativas.
+- Para não adicionar uma tabela nova, o hash do código e o estado da recuperação ficam na sessão PHP do servidor. O usuário deve completar o processo no mesmo navegador/sessão.
+- A senha nova é gravada na coluna SENHA usando password_hash(), compatível com o login atual do projeto.
+- Nenhum SQL novo é necessário.
+
+TESTE
+1. Abra recuperar_senha.html pelo endereço servido pelo Apache (não abra o arquivo diretamente pelo Explorador).
+2. Informe um e-mail que exista na tabela USUARIO e confira a caixa de entrada e o spam.
+3. Informe o código, depois uma nova senha e faça login com o CPF e a senha nova.
+4. Se o e-mail não chegar, confira as credenciais SMTP e o log de erros do PHP/servidor. A página não revela se um endereço está cadastrado.
+
+LIMITES
+A sintaxe dos arquivos PHP foi verificada, mas o envio SMTP e o acesso ao banco real precisam ser testados no teu ambiente. A confirmação de e-mail após cadastro é uma funcionalidade separada e não foi alterada neste pacote.
