@@ -198,7 +198,7 @@ function enviar_codigo(string $finalidade, string $email, string $assunto): stri
             </p>
 
             <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
-              Se você não solicitou este código, ignore este e-mail com segurança.
+              Se você não solicitou este código, ignore este e-mail.
             </p>';
 
     $html = montar_html_email('Código de Verificação', $conteudo);
@@ -342,12 +342,11 @@ function enviar_link(string $tipo, string $email, array $dados, string $assunto,
             </table>
 
             <p style="margin:0 0 12px 0; font-size:13px; line-height:20px; color:#555555; text-align:center;">
-              O link vale por <strong style="color:#006d77;">2 horas</strong>. Se o botão não funcionar, copie e cole este endereço no navegador:<br>
-              <a href="' . $linkSeguro . '" style="color:#006d77; word-break:break-all; text-decoration:underline;">' . $linkSeguro . '</a>
+              O link vale por <strong style="color:#006d77;">2 horas</strong>.
             </p>
 
             <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
-              Se você não fez essa solicitação, ignore este e-mail com segurança.
+              Se você não fez essa solicitação, ignore este e-mail.
             </p>';
 
     $html = montar_html_email('Confirmação de E-mail', $conteudo);

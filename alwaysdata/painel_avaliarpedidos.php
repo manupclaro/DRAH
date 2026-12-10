@@ -84,7 +84,14 @@ WHERE p.STATUSPEDIDO IN ('Pendente', 'Pedido em Análise')
 
 GROUP BY p.IDPEDIDO
 
-ORDER BY p.DATA_PEDIDO ASC
+ORDER BY
+    CASE
+        WHEN p.DATA_RETIRADA IS NULL OR CAST(p.DATA_RETIRADA AS CHAR) LIKE '0000-00-00%' THEN 1
+        ELSE 0
+    END ASC,
+    p.DATA_RETIRADA ASC,
+    p.DATA_PEDIDO ASC,
+    p.IDPEDIDO ASC
 ";
 
 $result = mysqli_query($conexao, $sql);

@@ -75,7 +75,7 @@ function enviarCodigoEmail($destinatario, $codigo) {
             </table>
 
             <p style="margin:0; font-size:13px; line-height:20px; color:#666666; text-align:center;">
-              Se você não solicitou este código, pode ignorar este e-mail com segurança.
+              Se você não solicitou este código, ignore este e-mail.
             </p>
           </td>
         </tr>
