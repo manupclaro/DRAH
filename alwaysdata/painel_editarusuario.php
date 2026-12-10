@@ -10,7 +10,7 @@ if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
 
 // Somente administradores (TIPOUSUA = 1) acessam este painel
 if (($_SESSION['tipo'] ?? 0) != 1) {
-    header("Location: catalogo.php");
+    header("Location: index_padrao.php");
     exit();
 }
 
@@ -199,9 +199,10 @@ require_once __DIR__ . "/config.php";
 <!-- HEADER -->
   <header>
     <div class="logo">
-      <a href="catalogo_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
+      <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
     </div>
     <nav class="menu-superior">
+      <a href="index_adm.php">Início</a>
       <a href="painel_usuarios.php">Usuários</a>
       <a href="paineladm.php">Painel ADM</a>
       <a href="logout.php">Logout</a>

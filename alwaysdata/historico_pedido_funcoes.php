@@ -4,12 +4,6 @@
  * Cada registro salva uma cópia dos dados e dos componentes daquele momento.
  */
 
-// Somente administradores (TIPOUSUA = 1) acessam este painel
-if (($_SESSION['tipo'] ?? 0) != 1) {
-    header("Location: catalogo.php");
-    exit();
-}
-
 if (!function_exists('registrarHistoricoPedido')) {
     function registrarHistoricoPedido(
         mysqli $conexao,

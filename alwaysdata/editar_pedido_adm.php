@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Somente administradores (TIPOUSUA = 1) acessam este painel
 if (($_SESSION['tipo'] ?? 0) != 1) {
-    header("Location: catalogo.php");
+    header("Location: index_padrao.php");
     exit();
 }
 
@@ -500,10 +500,10 @@ $valorDevolucao     = $_POST['data_devolucao'] ?? substr((string)$pedido['DATA_P
   <!-- HEADER -->
   <header>
     <div class="logo">
-      <a href="catalogo_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
+      <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
     </div>
     <nav class="menu-superior">
-      <a href="catalogo_adm.php">Início</a>
+      <a href="index_adm.php">Início</a>
       <a href="perfil_adm.php">Perfil</a>
       <a href="pedidos_adm.php" class="active">Meus Pedidos</a>
       <a href="carrinho_adm.php">Carrinho</a>

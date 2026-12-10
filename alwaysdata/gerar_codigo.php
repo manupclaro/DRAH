@@ -3,7 +3,7 @@ require_once __DIR__ . "/config.php";
 
 // Somente administradores (TIPOUSUA = 1) acessam este painel
 if (($_SESSION['tipo'] ?? 0) != 1) {
-    header("Location: catalogo.php");
+    header("Location: index_padrao.php");
     exit();
 }
 

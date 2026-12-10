@@ -406,10 +406,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['solicitarPedido'])) {
 <!-- HEADER -->
   <header>
     <div class="logo">
-      <a href="catalogo.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
+      <a href="index_padrao.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
     </div>
     <nav class="menu-superior">
-      <a href="catalogo.php">Início</a>
+      <a href="index_padrao.php">Início</a>
       <a href="perfil.php">Perfil</a> 
       <a href="pedidos.php">Meus Pedidos</a> 
       <a href="carrinho.php">Carrinho</a> 

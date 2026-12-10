@@ -5,9 +5,9 @@ session_start();
 if (isset($_SESSION['logado']) && $_SESSION['logado'] === true) {
 
     if ($_SESSION['tipo'] == 1) {
-        header("Location: catalogo_adm.php");
+        header("Location: index_adm.php");
     } else {
-        header("Location: catalogo.php");
+        header("Location: index_padrao.php");
     }
 
     exit();
@@ -79,9 +79,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $_SESSION["tipo"]        = $dados["TIPOUSUA"];
 
                     if ($dados["TIPOUSUA"] == 1) {
-                        header("Location: catalogo_adm.php");
+                        header("Location: index_adm.php");
                     } else {
-                        header("Location: catalogo.php");
+                        header("Location: index_padrao.php");
                     }
 
                     exit();

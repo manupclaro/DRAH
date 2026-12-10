@@ -1,12 +1,6 @@
 <?php
 require_once __DIR__ . "/config.php";
 
-// Somente administradores (TIPOUSUA = 1) acessam este painel
-if (($_SESSION['tipo'] ?? 0) != 1) {
-    header("Location: catalogo.php");
-    exit();
-}
-
 $id = $_POST['id'];
 $nome = $_POST['nome'];
 $descricao = $_POST['descricao'];

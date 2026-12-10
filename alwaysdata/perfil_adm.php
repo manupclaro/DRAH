@@ -10,7 +10,7 @@ if (!isset($_SESSION['logado']) || $_SESSION['logado'] !== true) {
 
 // Somente administradores (TIPOUSUA = 1) acessam este painel
 if (($_SESSION['tipo'] ?? 0) != 1) {
-    header("Location: catalogo.php");
+    header("Location: index_padrao.php");
     exit();
 }
 
@@ -389,10 +389,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   <!-- HEADER -->
     <header>
         <div class="logo">
-            <a href="catalogo_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
+            <a href="index_adm.php"><img src="imagens/logo_branco.png" alt="Devolução e Reserva de Aparelhos de Hardware"></a>
         </div>
         <nav class="menu-superior">
-            <a href="catalogo_adm.php">Início</a>
+            <a href="index_adm.php">Início</a>
             <a href="perfil_adm.php" class="active">Perfil</a> 
             <a href="pedidos_adm.php">Meus Pedidos</a> 
             <a href="carrinho_adm.php">Carrinho</a> 
@@ -482,7 +482,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
           <div class="actions">
             <button class="btn btn-save" type="submit">Salvar alterações</button>
-            <a href="catalogo_adm.php" class="btn btn-cancel">Cancelar</a>
+            <a href="index_adm.php" class="btn btn-cancel">Cancelar</a>
           </div>
 
         </form>
