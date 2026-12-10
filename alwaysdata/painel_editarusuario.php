@@ -184,24 +184,15 @@ require_once __DIR__ . "/config.php";
     color: #e5fffa;
   }
 
-  /*RODAPÉ*/
-    footer {
-        width: 100%;
-        min-height: 55px;
-        background: #006d77;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
-    }
+  /* RODAPÉ */
+  footer {
+    bottom: 15px;
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    margin-top: 25px;
+    margin-bottom: 25px;
+  }
 </style>
 </head>
 <body>
@@ -244,6 +235,7 @@ require_once __DIR__ . "/config.php";
 
     </form>
   </div>
+  <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
 </div>
 
 <script>
@@ -257,8 +249,5 @@ require_once __DIR__ . "/config.php";
   }
 </script>
 
-<footer>
-  <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-</footer>
 </body>
 </html>

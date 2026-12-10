@@ -534,23 +534,13 @@ $result = mysqli_query($conexao, $sql);
         margin-bottom: 10px;
     }
 
-    /*RODAPÉ*/
+    /* RODAPÉ */
     footer {
-        width: 100%;
-        min-height: 55px;
-        background: #006d77;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        font-size: 12px;
+        color: #666;
         text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
+        margin-top: 25px;
+        margin-bottom: 25px;
     }
 
     @media (max-width: 680px) {
@@ -856,6 +846,8 @@ $result = mysqli_query($conexao, $sql);
             <p>Não há pedidos aguardando retirada ou devolução no momento.</p>
         </div>
     <?php endif; ?>
+
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
 </div>
 
 <!-- POPUP CANCELAR PEDIDO -->
@@ -901,9 +893,5 @@ function filtrarPedidos() {
     });
 }
 </script>
-
-<footer>
-    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-</footer>
 </body>
 </html>

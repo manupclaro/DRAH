@@ -235,6 +235,14 @@ require_once __DIR__ . "/config.php";
       color: white;
     }
 
+    /* RODAPÉ */
+    footer {
+      font-size: 12px;
+      color: #666;
+      text-align: center;
+      margin: 25px;
+    }
+
 .tag-desativado {
     display: inline-block;
     background: #f8d7da;
@@ -256,25 +264,6 @@ require_once __DIR__ . "/config.php";
       margin-bottom: 10px;
     }
 
-    /*RODAPÉ*/
-    footer {
-        width: 100%;
-        min-height: 55px;
-        background: #006d77;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
-    }
-    
     @media (max-width: 600px) {
       .movimentacao { grid-template-columns: 1fr; }
       header { padding: 0 15px; }
@@ -380,10 +369,7 @@ require_once __DIR__ . "/config.php";
         <a href="painel_historiccomp.php?id=<?php echo $dados['IDCOMP']; ?>" class="btn-historico"> Ver histórico deste componente </a>
       </form>
     </div> 
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div> 
-
-  <footer>
-    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-  </footer>
 </body> 
 </html>

@@ -475,23 +475,12 @@ $valorDevolucao     = $_POST['data_devolucao'] ?? substr((string)$pedido['DATA_P
         background: #ffd8c4;
     }
 
-    /*RODAPÉ*/
     footer {
-        width: 100%;
-        min-height: 55px;
-        background: #ED5721;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        font-size: 12px;
+        color: #333;
         text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
+        margin-top: 30px;
+        margin-bottom: 20px;
     }
 
     @media (max-width: 700px) {
@@ -609,10 +598,9 @@ $valorDevolucao     = $_POST['data_devolucao'] ?? substr((string)$pedido['DATA_P
       </form>
 
     </section>
-</div>
 
-<footer>
-    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-</footer>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
+  </div>
+
 </body>
 </html>

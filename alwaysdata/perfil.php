@@ -359,23 +359,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       background: #999;
     }
 
-    /*RODAPÉ*/
+    /* RODAPÉ */
     footer {
-        width: 100%;
-        min-height: 55px;
-        background: #ED5721;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
+      font-size: 12px;
+      color: #333;
+      text-align: center;
+      margin-top: 30px;
+      margin-bottom: 20px;
     }
 
     @media (max-width: 600px) {
@@ -487,6 +477,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </form>
       </main>
     </section>
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div>
 
   <script>
@@ -518,9 +509,5 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
    ;
   </script>
-
-  <footer>
-    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-  </footer>
 </body>
 </html>

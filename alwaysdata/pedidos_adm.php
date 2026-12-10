@@ -1077,23 +1077,12 @@ function textoStatusPedido($status) {
         flex: 1;
     }
 
-    /*RODAPÉ*/
     footer {
-        width: 100%;
-        min-height: 55px;
-        background: #006d77;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        font-size: 12px;
+        color: #555;
         text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
+        margin-top: 25px;
+        margin-bottom: 25px;
     }
 
     @media (max-width: 680px) {
@@ -1407,6 +1396,8 @@ function textoStatusPedido($status) {
         <p>Você ainda não realizou nenhum pedido ou reserva.</p>
       </div>
     <?php endif; ?>
+
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
   </div>
 
   <!-- MODELO PARA ADICIONAR COMPONENTES DURANTE A EDIÇÃO -->
@@ -1640,9 +1631,5 @@ function textoStatusPedido($status) {
         if (e.key === "Escape") fecharCancelar();
     });
   </script>
-
-  <footer>
-        <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-    </footer>
 </body>
 </html>

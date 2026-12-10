@@ -207,6 +207,15 @@ $result = $stmt->get_result();
     background: #333;
 }
 
+    /* RODAPÉ */
+    footer {
+        bottom: 15px;
+        font-size: 12px;
+        color: #333;
+        text-align: center;
+        margin-top: 25px;
+        margin-bottom: 25px;
+    }
     .checkout-button:disabled {
     cursor: not-allowed;
     opacity: 0.4;
@@ -227,24 +236,7 @@ $result = $stmt->get_result();
     margin-left: 10px;
 }
 
-    /*RODAPÉ*/
-    footer {
-        width: 100%;
-        min-height: 55px;
-        background: #ED5721;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
-    }
+
 </style>
 </head>
 <body>
@@ -325,7 +317,7 @@ $result = $stmt->get_result();
                     <button type="submit" class="checkout-button" id="checkout" disabled>🛒 Novo Pedido</button>
                 </div>
             </form>
-            <footer>Copyright © 2026 - 2MB | DRAH - Devolução e Reserva de Aparelhos de Hardware</footer>
+            <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
         </main>
     </div>
 

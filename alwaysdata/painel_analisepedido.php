@@ -795,24 +795,15 @@ if ($status === "Pedido Aprovado") {
     color: #E5FFFA;
   }
 
-  /*RODAPÉ*/
-    footer {
-        width: 100%;
-        min-height: 55px;
-        background: #006d77;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
-    }
+  /* RODAPÉ */
+  footer {
+    bottom: 15px;
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    margin-top: 25px;
+    margin-bottom: 25px;
+  }
 </style>
 </head>
 <body>
@@ -1101,6 +1092,9 @@ if ($status === "Pedido Aprovado") {
         </div>
 
     <?php endif; ?>
+
+
+    <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
 </div>
 
 <script>
@@ -1124,9 +1118,5 @@ function mostrarAlterar() {
     }
 }
 </script>
-
-<footer>
-    <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-</footer>
 </body>
 </html>

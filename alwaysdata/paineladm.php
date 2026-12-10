@@ -146,23 +146,13 @@ require_once __DIR__ . "/config.php";
     font-size: 35px;
   }
 
-  /*RODAPÉ*/
+  /* RODAPÉ */
     footer {
-        width: 100%;
-        min-height: 55px;
-        background: #006d77;
-        color: white;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        bottom: 15px;
+        font-size: 12px;
+        color: #666;
         text-align: center;
-        padding: 15px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        flex-shrink: 0;
-    }
-    footer p {
-        margin: 0;
+        margin-top: 25px;
     }
 </style>
 </head>
@@ -190,10 +180,7 @@ require_once __DIR__ . "/config.php";
     <a href="painel_usuarios.php"><i class="fa-solid fa-user"></i> Usuários</a>
     <a href="painel_solicitaradm.php"><i class="fa-solid fa-lock"></i> Administradores</a>
   </div>
+  <footer>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</footer>
 </div>
-
-<footer>
-  <p>Feito pela Equipe 2MB — DRAH | Devolução e Reserva de Aparelhos de Hardware (2026)</p>
-</footer>
 </body>
 </html>
